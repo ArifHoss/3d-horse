@@ -216,6 +216,7 @@ addEventListener("keydown", (e) => {
     horse?.triggerRear();
     void ensureVoice().then(() => audio.whinny());
   }
+  if (e.key === "n" || e.key === "N") void ensureVoice().then(() => horse?.triggerNeigh());
   if (e.key === "x" || e.key === "X") setXray(!xrayOn);
   if (e.key === "c" || e.key === "C") setCoat((coatIndex + 1) % COATS.length);
   if (e.key === "h" || e.key === "H") hud.element.classList.toggle("hidden");
@@ -307,6 +308,9 @@ function frame() {
   if (!horse) return;
 
   horse.update(dt);
+  // a neigh (from the N key or a spontaneous call while standing) asks for its
+  // synthesised voice here, so the gesture and the sound stay in lockstep
+  if (horse.takeNeighSound()) audio.whinny();
   horse.setLookTarget(camera.position);
 
   // the field runs under the horse at the gait's ground speed

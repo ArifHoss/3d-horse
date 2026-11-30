@@ -52,6 +52,13 @@ export class Horse {
   /** rear action progress 0..1 (0 = not rearing) */
   rear = 0;
   private rearing = false;
+  /** neigh action progress 0..1 (0 = not neighing) */
+  private neigh = 0;
+  private neighing = false;
+  /** set when a neigh starts; main drains it to play the synthesised call */
+  private neighSoundPending = false;
+  /** countdown to the next spontaneous neigh while standing */
+  private neighTimer = 8 + Math.random() * 14;
   private look = new THREE.Vector3(0, 1.2, 4);
   private lookWeight = 0;
   private headYaw = 0;
@@ -67,8 +74,11 @@ export class Horse {
   constructor(onProgress?: (f: number, label: string) => void) {
     const t0 = performance.now();
     const sdf = buildSdf();
+    // A ~0.012 m grid (≈70k surface verts) resolves the fine head carves —
+    // nostrils, eyelids, lips, the mouth line — that a 0.018 m grid smears
+    // away. The head is where the detail budget is spent.
     const mesh = surfaceNets(sdf, SDF_BOUNDS.min, SDF_BOUNDS.max, {
-      h: 0.018,
+      h: 0.012,
       smoothIterations: 3,
       projectIterations: 2,
       aoStrength: 0.62,
@@ -91,16 +101,47 @@ export class Horse {
     const skin = computeSkin(this.rig, mesh, nbrs, 4);
     geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(skin.index, 4));
     geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(skin.weight, 4));
+
+    // ---- nostril-flare morph target ------------------------------------
+    // The neigh wants the nostrils to open. Rather than remesh, we bake a
+    // single morph that bulges and widens the vertices around each nostril
+    // wing; the animation drives morphTargetInfluences[0] from 0..1. This
+    // keeps the SDF→mesh→rig pipeline untouched — it is pure vertex detail.
+    {
+      const flare = new Float32Array(mesh.vertexCount * 3);
+      const nostrils: Vec3[] = [
+        [1.278, 1.579, 0.047],
+        [1.278, 1.579, -0.047],
+      ];
+      for (let v = 0; v < mesh.vertexCount; v++) {
+        const px = mesh.positions[v * 3];
+        const py = mesh.positions[v * 3 + 1];
+        const pz = mesh.positions[v * 3 + 2];
+        for (const [nx, ny, nz] of nostrils) {
+          const d = Math.hypot(px - nx, py - ny, pz - nz);
+          if (d > 0.06) continue;
+          const w = smoothstep(0.06, 0.012, d);
+          // push along the surface normal (the wing swells) and flare the
+          // opening sideways (away from the muzzle's midline, in ±z)
+          flare[v * 3] += mesh.normals[v * 3] * w * 0.013;
+          flare[v * 3 + 1] += mesh.normals[v * 3 + 1] * w * 0.013;
+          flare[v * 3 + 2] += mesh.normals[v * 3 + 2] * w * 0.013 + Math.sign(nz) * w * 0.009;
+        }
+      }
+      geo.morphAttributes.position = [new THREE.BufferAttribute(flare, 3)];
+    }
+
     geo.computeBoundingSphere();
 
     const mat = new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      roughness: 0.66,
+      roughness: 0.6,
       metalness: 0,
-      // coat sheen: the soft, slightly directional highlight horsehair has
-      sheen: 0.3,
-      sheenRoughness: 0.75,
-      sheenColor: new THREE.Color("#d9c3a4"),
+      // coat sheen: the soft, satiny, slightly directional highlight a
+      // groomed horse's hair has across the barrel and hindquarter
+      sheen: 0.45,
+      sheenRoughness: 0.62,
+      sheenColor: new THREE.Color("#e6d2b4"),
     });
 
     // ---- procedural fur -------------------------------------------------
@@ -239,29 +280,46 @@ export class Horse {
       clearcoatRoughness: 0.02,
     });
     const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const eyeR = 0.038;
+    // A horse's eye shows about 5 cm of a dark, slightly forward-facing ball
+    // set into a bony socket and framed by upper and lower lids.
+    const eyeR = 0.028;
     for (const side of [1, -1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeR, 28, 20), eyeMat);
-      eye.scale.set(1, 1.18, 0.78);
-      eye.position.set(1.097 - headRest[0], 1.843 - headRest[1], 0.085 * side);
+      eye.scale.set(1, 1.16, 0.84);
+      // seated into the carved socket at along≈0.19 on the face axis, and
+      // nudged forward (+x) so it faces slightly ahead rather than straight out
+      eye.position.set(1.101 - headRest[0], 1.836 - headRest[1], 0.085 * side);
       headBone.add(eye);
 
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.52, 18, 14), pupilMat);
-      pupil.position.set(0.008, 0.002, 0.016 * side);
-      pupil.scale.set(1, 1.25, 0.6);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.5, 18, 14), pupilMat);
+      pupil.position.set(0.009, 0.001, 0.014 * side);
+      pupil.scale.set(1, 1.3, 0.6);
       eye.add(pupil);
 
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0062, 10, 8), glintMat);
-      glint.position.set(0.019, 0.016, 0.021 * side);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0052, 10, 8), glintMat);
+      glint.position.set(0.016, 0.014, 0.019 * side);
       eye.add(glint);
 
-      // lid rim, sitting in the socket around the ball
-      const lid = new THREE.Mesh(new THREE.TorusGeometry(eyeR * 1.06, 0.0095, 10, 28), this.lidMat);
+      // lid rim: an almond frame sitting in the socket around the ball, tilted
+      // to follow the eye's forward-leaning long axis
+      const lid = new THREE.Mesh(new THREE.TorusGeometry(eyeR * 1.02, 0.009, 12, 30), this.lidMat);
       lid.position.copy(eye.position);
-      lid.position.z -= 0.006 * side;
-      lid.rotation.set(0, 0, 0.18 * side);
+      lid.position.x += 0.004;
+      lid.scale.set(1.08, 1.34, 1);
+      lid.rotation.set(0, 0, 0.32 * side);
       headBone.add(lid);
       this.lids.push(lid);
+
+      // upper lid: a hooded fold of skin over the top of the eye
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 1.12, 20, 14), this.lidMat);
+      hood.scale.set(1.05, 0.5, 0.7);
+      hood.position.copy(eye.position);
+      hood.position.x -= 0.004;
+      hood.position.y += eyeR * 0.82;
+      hood.position.z -= 0.004 * side;
+      hood.rotation.set(0, 0, 0.3 * side);
+      headBone.add(hood);
+      this.lids.push(hood);
 
       this.eyes.push(eye);
     }
@@ -344,6 +402,21 @@ export class Horse {
     }
   }
 
+  /** Start a neigh: the head lifts, the nostrils flare, the ears prick. */
+  triggerNeigh() {
+    if (this.neighing) return;
+    this.neighing = true;
+    this.neigh = 0;
+    this.neighSoundPending = true;
+  }
+
+  /** True once per neigh onset, so the caller can play the synthesised call. */
+  takeNeighSound(): boolean {
+    if (!this.neighSoundPending) return false;
+    this.neighSoundPending = false;
+    return true;
+  }
+
   drainEvents(): HoofEvent[] {
     const e = this.events;
     this.events = [];
@@ -405,6 +478,37 @@ export class Horse {
     pitch += rearAmount * 0.72;
     bob -= rearAmount * 0.06;
 
+    // ---- neigh action ---------------------------------------------------
+    // A spontaneous call now and then while the horse is just standing.
+    const standingStill = this.gaitName === "stand" && this.speed < 0.05;
+    if (standingStill && !this.neighing && !this.rearing) {
+      this.neighTimer -= dt;
+      if (this.neighTimer <= 0) {
+        this.neighTimer = 14 + Math.random() * 22;
+        this.triggerNeigh();
+      }
+    }
+    if (this.neighing) {
+      // ~1.3 s: a quick lift, a held call, then settle
+      this.neigh = Math.min(1, this.neigh + dt / 1.3);
+      if (this.neigh >= 1) {
+        this.neighing = false;
+        this.neigh = 0;
+      }
+    }
+    // envelope: rise fast, hold through the call, ease back down
+    const neighAmount = this.neigh > 0
+      ? this.neigh < 0.18 ? smoothstep(0, 0.18, this.neigh)
+        : this.neigh < 0.72 ? 1
+          : 1 - smoothstep(0.72, 1, this.neigh)
+      : 0;
+    // a little head toss layered on top so the call is not a stiff hold
+    const neighToss = neighAmount * Math.sin(this.neigh * TAU * 2.5) * 0.04;
+    // drive the nostril-flare morph
+    if (this.body.morphTargetInfluences) {
+      this.body.morphTargetInfluences[0] = neighAmount;
+    }
+
     // body transform: pitch about the hind hooves when rearing, else the body centre
     const pivot = rearAmount > 0.01
       ? tmpV.set(-0.78, 0.02, 0)
@@ -418,6 +522,7 @@ export class Horse {
     this.rig.setBodyBone("pelvis");
     // spine bend, neck lift, head nod
     const neckLift = lerp(gp.neckPitch, g.neckPitch, bl) + rearAmount * 0.18
+      + neighAmount * 0.28 + neighToss
       + Math.sin(this.time * 1.1) * 0.012 * idle;
     const headNodAmp = lerp(gp.nodAmp, g.nodAmp, bl);
     const headNod = headNodAmp * wave(Math.max(g.nodCount, 1), 0.35);
@@ -427,20 +532,28 @@ export class Horse {
     this.rig.rotateLocal("chest", bend * 0.4 + pitch * 0.15, 0, 0);
     this.rig.rotateLocal("neck1", neckLift * 0.45 + headNod * 0.35, this.headYaw * 0.35, 0);
     this.rig.rotateLocal("neck2", neckLift * 0.5 + headNod * 0.4, this.headYaw * 0.35, 0);
-    this.rig.rotateLocal("head", neckLift * 0.35 + headNod * 0.5 + lerp(gp.headPitch, g.headPitch, bl), this.headYaw * 0.3, 0);
+    this.rig.rotateLocal("head", neckLift * 0.35 + headNod * 0.5 + lerp(gp.headPitch, g.headPitch, bl) + neighAmount * 0.14, this.headYaw * 0.3, 0);
 
-    // ears flick
+    // ears flick, and prick sharply forward during a neigh
     this.earTimer -= dt;
     if (this.earTimer <= 0) {
       this.earTimer = 2.5 + Math.random() * 5;
       const which = Math.random() > 0.5 ? 0 : 1;
       this.earFlick[which] = 1;
     }
+    // pricking: the ears swing up and converge toward the midline (less splay)
+    const prick = neighAmount * 0.5;
     for (let i = 0; i < 2; i++) {
       this.earFlick[i] = Math.max(0, this.earFlick[i] - dt * 3.2);
       const f = Math.sin(this.earFlick[i] * Math.PI) * 0.5;
       const name = i === 0 ? "earL" : "earR";
-      this.rig.rotateLocal(name, -f * 0.6, 0, (i === 0 ? 1 : -1) * f * 0.4 + (i === 0 ? -0.05 : 0.05));
+      const sgn = i === 0 ? 1 : -1;
+      this.rig.rotateLocal(
+        name,
+        -f * 0.6 - prick * 0.5,
+        prick * sgn * 0.12,
+        sgn * f * 0.4 + sgn * -0.05 - sgn * prick * 0.18,
+      );
     }
 
     // tail
