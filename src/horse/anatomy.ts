@@ -119,52 +119,42 @@ const sec = (x: number, top: number, bottom: number, hw: number, rot = 0, rx?: n
 const BODY_LOFT: AxisSection[] = [
   // x, centreline Y, (cz), half-width Z (a), top above centre (b), underline
   // below centre (b2), superellipse exponent (n: 2=round, higher=flatter).
-  // Proportions follow the reference photographs: the trunk is as long as the
-  // horse is tall (point of shoulder to point of buttock ≈ 1.63 m), the barrel
-  // is deep and round at the girth and the underline rises into the flank, so
-  // the belly is a slung curve and the legs stay long. a widens through the
-  // rib cage and narrows again over the loin.
-  { x: 0.87, cy: 1.270, cz: 0, a: 0.070, b: 0.150, b2: 0.150, n: 2.2 }, // breast point
-  { x: 0.80, cy: 1.265, cz: 0, a: 0.125, b: 0.245, b2: 0.255, n: 2.3 }, // breast
-  { x: 0.70, cy: 1.262, cz: 0, a: 0.166, b: 0.318, b2: 0.330, n: 2.4 }, // chest, girth front
-  { x: 0.56, cy: 1.258, cz: 0, a: 0.190, b: 0.337, b2: 0.342, n: 2.4 }, // girth
-  { x: 0.40, cy: 1.253, cz: 0, a: 0.208, b: 0.357, b2: 0.360, n: 2.35 }, // rib cage
-  { x: 0.20, cy: 1.252, cz: 0, a: 0.222, b: 0.372, b2: 0.362, n: 2.3 }, // barrel (widest)
-  { x: 0.02, cy: 1.256, cz: 0, a: 0.224, b: 0.368, b2: 0.366, n: 2.3 }, // barrel, belly lowest
-  { x: -0.16, cy: 1.264, cz: 0, a: 0.218, b: 0.356, b2: 0.354, n: 2.35 }, // ribs to loin
-  { x: -0.32, cy: 1.282, cz: 0, a: 0.207, b: 0.336, b2: 0.332, n: 2.45 }, // flank (belly rising)
-  { x: -0.46, cy: 1.312, cz: 0, a: 0.193, b: 0.302, b2: 0.292, n: 2.5 }, // loin
-  { x: -0.58, cy: 1.325, cz: 0, a: 0.180, b: 0.292, b2: 0.272, n: 2.55 }, // croup
-  { x: -0.70, cy: 1.298, cz: 0, a: 0.160, b: 0.294, b2: 0.278, n: 2.6 }, // hip
-  { x: -0.82, cy: 1.262, cz: 0, a: 0.120, b: 0.262, b2: 0.262, n: 2.6 }, // buttock
-  { x: -0.92, cy: 1.250, cz: 0, a: 0.070, b: 0.215, b2: 0.220, n: 2.6 }, // tail head
+  //
+  // Read off the reference photograph in withers heights (H = 1.63 m):
+  // withers 1.00H, belly line 0.55H, chest depth 0.45H, croup 0.99H, and the
+  // trunk (point of shoulder to point of buttock) 1.02H. The topline is a
+  // single authored curve — withers, the dip of the back, the rise of the
+  // croup and the fall of the buttock — because on a real horse that line is
+  // continuous, and any separate ridge primitive breaks it into steps.
+  { x: 0.86, cy: 1.300, cz: 0, a: 0.062, b: 0.140, b2: 0.140, n: 2.2 }, // breast point
+  { x: 0.79, cy: 1.295, cz: 0, a: 0.120, b: 0.240, b2: 0.250, n: 2.3 }, // breast
+  { x: 0.69, cy: 1.290, cz: 0, a: 0.164, b: 0.330, b2: 0.335, n: 2.4 }, // chest / girth front
+  { x: 0.55, cy: 1.285, cz: 0, a: 0.190, b: 0.355, b2: 0.365, n: 2.4 }, // girth
+  { x: 0.40, cy: 1.280, cz: 0, a: 0.206, b: 0.372, b2: 0.378, n: 2.35 }, // rib cage
+  { x: 0.22, cy: 1.278, cz: 0, a: 0.216, b: 0.380, b2: 0.385, n: 2.3 }, // barrel, deepest
+  { x: 0.04, cy: 1.282, cz: 0, a: 0.218, b: 0.374, b2: 0.382, n: 2.3 }, // barrel
+  { x: -0.14, cy: 1.292, cz: 0, a: 0.213, b: 0.360, b2: 0.366, n: 2.35 }, // last rib
+  { x: -0.30, cy: 1.312, cz: 0, a: 0.203, b: 0.345, b2: 0.340, n: 2.45 }, // flank
+  { x: -0.44, cy: 1.340, cz: 0, a: 0.192, b: 0.330, b2: 0.300, n: 2.5 }, // loin
+  { x: -0.56, cy: 1.360, cz: 0, a: 0.184, b: 0.318, b2: 0.278, n: 2.55 }, // croup, highest
+  { x: -0.68, cy: 1.345, cz: 0, a: 0.170, b: 0.300, b2: 0.272, n: 2.6 }, // hip
+  { x: -0.80, cy: 1.310, cz: 0, a: 0.140, b: 0.270, b2: 0.262, n: 2.6 }, // buttock
+  { x: -0.90, cy: 1.280, cz: 0, a: 0.096, b: 0.230, b2: 0.238, n: 2.6 }, // point of buttock
+  { x: -0.96, cy: 1.268, cz: 0, a: 0.055, b: 0.180, b2: 0.195, n: 2.6 }, // tail head
 ];
 
 /** Withers, crest and throat are separate so they can read as ridges. */
 function trunkPrims(): Prim[] {
-  const out: Prim[] = [xloft(BODY_LOFT, 0.045)];
-  // withers ridge: a defined spine of bone rising above the shoulder blades,
-  // tallest just behind the neck base and running back over the rib cage. A
-  // tight blend (k) keeps it reading as a ridge, not a lump.
-  // withers: the bony ridge where the neck's ligament anchors, standing a
-  // little proud of the shoulder blades behind it and fading into the back
-  out.push(capsule([0.10, 1.588, 0], [0.34, 1.575, 0], 0.048, 0.045));
-  // shoulder blades — the scapula plane, sloping DOWN and FORWARD from the
-  // withers to the point of shoulder (a horse's reach lives in this slope), and
-  // thin, so it reads as a plane on the front of the barrel rather than a ball
-  for (const s of SIDES) {
-    out.push(ellipsoid([0.52, 1.335, 0.150 * s], [0.225, 0.195, 0.062], [0, 0, -0.85], 0.05));
-    // the point of shoulder: the knob at the bottom of that slope
-    out.push(ellipsoid([0.70, 1.075, 0.155 * s], [0.072, 0.085, 0.070], [0, 0, 0.1], 0.035));
-  }
-  // croup midline: a shallow groove down the top of the croup splits the two
-  // gluteal masses, so the rump reads as a sloping plane with a spine instead
-  // of a single ball
-  out.push(subtract(capsule([-0.42, 1.612, 0], [-0.86, 1.475, 0], 0.012, 0.04), 0.030));
-  // tail dock: the skin-covered, tapering base of the tail. It leaves the TOP
-  // of the buttocks, continuing the croup line, and is carried slightly away
-  // from the body. The tail hair roots on this.
-  out.push(cone([-0.88, 1.462, 0], [-1.01, 1.28, 0], 0.055, 0.030, 0.03));
+  // 0.06: enough to keep the authored topline a single surface, tight enough
+  // that the girth, the flank and the croup still read as separate planes.
+  const out: Prim[] = [xloft(BODY_LOFT, 0.06)];
+  // croup groove: a shallow seam down the top of the croup between the two
+  // gluteal masses. Shallow and wide, so it shades the split instead of
+  // cutting a canyon into the back.
+  out.push(subtract(capsule([-0.50, 1.640, 0], [-0.84, 1.545, 0], 0.010, 0.06), 0.045));
+  // tail dock: the skin-covered base of the tail, leaving the top of the
+  // buttocks along the croup line. Tail hair roots on this.
+  out.push(cone([-0.90, 1.470, 0], [-1.02, 1.285, 0], 0.050, 0.028, 0.045));
   return out;
 }
 
@@ -348,27 +338,27 @@ function legPrims(side: number, front: boolean): Prim[] {
     return [
       // upper arm: the triceps mass filling the space between the point of
       // shoulder and the elbow, tied into the chest
-      ellipsoid([0.66, 1.19, z * 0.94], [0.135, 0.20, 0.100], [0, 0, -0.20], 0.05),
+      ellipsoid([0.70, 1.19, z * 0.94], [0.140, 0.205, 0.100], [0, 0, -0.20], 0.06),
       // forearm — muscular at the top (behind the radius), tapering to the knee
-      cone(s(0.685, 1.10), s(0.705, 0.60), 0.122, 0.058, 0.025),
+      cone(s(0.735, 1.12), s(0.755, 0.60), 0.120, 0.058, 0.025),
       // carpus (knee): broader than the cannon above and below it, with a
       // forward-facing knob — the joint you can find by touch on a real horse
-      ellipsoid([0.708, 0.575, z], [0.062, 0.075, 0.058], [0, 0, 0.05], 0.015),
+      ellipsoid([0.758, 0.575, z], [0.062, 0.075, 0.058], [0, 0, 0.05], 0.015),
       // cannon — slim, vertical, flat at the sides, wider from the front
-      cone(s(0.712, 0.55), s(0.718, 0.245), 0.050, 0.043, 0.012),
+      cone(s(0.762, 0.55), s(0.768, 0.245), 0.050, 0.043, 0.012),
       // flexor tendon: the cord running down the back of the cannon, set off
       // from the bone by a groove so the lower leg reads as sinew, not a tube
-      cone(s(0.686, 0.53), s(0.696, 0.25), 0.019, 0.016, 0.012),
+      cone(s(0.736, 0.53), s(0.746, 0.25), 0.019, 0.016, 0.012),
       // fetlock: broader than the cannon, knuckling over the pastern
-      sphere(s(0.720, 0.225), 0.058, 0.014),
+      sphere(s(0.770, 0.225), 0.058, 0.014),
       // pastern: short, sloping forward
-      cone(s(0.722, 0.205), s(0.726, 0.105), 0.050, 0.056, 0.012),
+      cone(s(0.772, 0.205), s(0.776, 0.105), 0.050, 0.056, 0.012),
       // coronet: the crisp band where hair stops and horn begins
-      cone(s(0.727, 0.105), s(0.730, 0.075), 0.057, 0.060, 0.010),
+      cone(s(0.777, 0.105), s(0.780, 0.075), 0.058, 0.062, 0.010),
       // hoof wall: a wedge, sloped at the toe and square at the heel, longer
       // than it is wide (front hooves are rounder, hind hooves narrower)
-      cone(s(0.730, 0.075), s(0.745, 0.004), 0.058, 0.064, 0.012),
-      ellipsoid([0.752, 0.028, z], [0.082, 0.044, 0.062], [0, 0, 0], 0.012),
+      cone(s(0.780, 0.075), s(0.800, 0.004), 0.060, 0.068, 0.012),
+      ellipsoid([0.800, 0.030, z], [0.088, 0.046, 0.064], [0, 0, 0], 0.012),
     ];
   }
   return [
@@ -380,11 +370,9 @@ function legPrims(side: number, front: boolean): Prim[] {
     // to the stifle. It bulges OUT (in z) below the hip, not upward — the croup
     // plane above it comes from the body loft.
     ellipsoid([-0.66, 1.17, z * 0.82], [0.205, 0.235, 0.115], [0, 0, -0.15], 0.05),
-    // point of buttock (tuber ischii): a rounded rear prominence, crisp blend
-    ellipsoid([-0.905, 1.075, z * 0.62], [0.064, 0.082, 0.066], [0, 0, 0.2], 0.11),
-    // hamstring: runs from the point of buttock down the back of the thigh to
-    // the gaskin, flattening the rear outline seen from the side
-    cone(s(-0.92, 1.02), s(-0.805, 0.68), 0.098, 0.068, 0.03),
+    // hamstring: runs from under the point of buttock down the back of the
+    // thigh to the gaskin, flattening the rear outline seen from the side
+    cone(s(-0.905, 1.05), s(-0.815, 0.70), 0.085, 0.062, 0.05),
     // stifle: forward and low near the belly line, a visible bump
     ellipsoid([-0.57, 0.995, z * 0.95], [0.082, 0.105, 0.072], [0, 0, 0.1], 0.03),
     // gaskin (tibia) — the muscular second thigh, bulging in and out, tapering
@@ -408,23 +396,18 @@ function legPrims(side: number, front: boolean): Prim[] {
 }
 
 /**
- * Bony landmarks and the flank hollow of the hindquarter that read best as
- * separate, crisp additions (point of hip) or carves (flank). Placed per side.
+ * The hindquarter's muscle. A horse's haunch is two swells — the gluteal over
+ * the croup and the thigh below it — and both have to stay INSIDE the loft
+ * except where they are meant to bulge. Bolted-on bony landmarks (point of
+ * hip, point of buttock) crossed the skin and left a pit and a lump, so the
+ * bony prominences now live in the loft's own width and topline instead.
  */
 function hindquarterPrims(side: number): Prim[] {
-  const z = 0.18 * side;
+  const z = 0.135 * side;
   return [
-    // point of hip (tuber coxae): a bony prominence thrown out to the side at
-    // the top of the croup. A broad blend makes it a swelling of the hip, not
-    // a disc sitting on the skin.
-    ellipsoid([-0.505, 1.425, 0.150 * side], [0.070, 0.062, 0.088], [0, 0.22 * side, 0.08], 0.16),
-    // flank hollow: a soft, shallow concavity high in front of the stifle,
-    // where the belly tucks up under the loin. Kept shallow so it reads as a
-    // hollow, not a crater.
-    // The flank hollow is left to the loft's tuck-up. Both a deep carve at
-    // body-width and a shallow dish showed as a dented ring on the barrel:
-    // at this mesh resolution a subtracted primitive near the skin reads as a
-    // crater, not as a shadow.
+    // thigh: the big muscle mass, bulging out below the hip and blending into
+    // the croup above at 8.5 cm so it is a swell, not a dome
+    ellipsoid([-0.640, 1.190, z], [0.190, 0.225, 0.098], [0, 0, -0.15], 0.085),
   ];
 }
 
@@ -453,16 +436,16 @@ export function buildSdf(): Sdf {
 export function joints(): Joints {
   return {
     frontL: {
-      root: [0.660, 1.190, -0.16],
-      mid: [0.708, 0.575, -0.155],
-      fetlock: [0.720, 0.212, -0.155],
-      coronet: [0.727, 0.092, -0.155],
+      root: [0.710, 1.190, -0.16],
+      mid: [0.758, 0.575, -0.155],
+      fetlock: [0.770, 0.212, -0.155],
+      coronet: [0.777, 0.092, -0.155],
     },
     frontR: {
-      root: [0.660, 1.190, 0.16],
-      mid: [0.708, 0.575, 0.155],
-      fetlock: [0.720, 0.212, 0.155],
-      coronet: [0.727, 0.092, 0.155],
+      root: [0.710, 1.190, 0.16],
+      mid: [0.758, 0.575, 0.155],
+      fetlock: [0.770, 0.212, 0.155],
+      coronet: [0.777, 0.092, 0.155],
     },
     hindL: {
       root: [-0.630, 1.200, -0.165],

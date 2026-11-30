@@ -66,8 +66,8 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
 
   // leg centres, for socks
   const legs: Array<[number, number, number, number]> = [
-    [0.720, -0.155, coat.socks[0], 0], // front left
-    [0.720, 0.155, coat.socks[1], 0], // front right
+    [0.766, -0.155, coat.socks[0], 0], // front left
+    [0.766, 0.155, coat.socks[1], 0], // front right
     [-0.730, -0.155, coat.socks[2], 1], // hind left
     [-0.730, 0.155, coat.socks[3], 1], // hind right
   ];
