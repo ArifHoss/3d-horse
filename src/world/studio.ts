@@ -18,8 +18,8 @@ export const STUDIO_PRESETS: StudioPreset[] = [
   { id: "front34", label: "Front ¾", camera: [3.4, 1.25, 4.6], target: [0.05, 0.98, 0] },
   { id: "front", label: "Front", camera: [6.2, 1.1, 0.25], target: [0.1, 0.98, 0] },
   { id: "rear34", label: "Rear ¾", camera: [-3.5, 1.3, 3.9], target: [-0.2, 0.98, 0] },
-  { id: "head", label: "Head", camera: [1.95, 1.62, 1.15], target: [1.02, 1.6, 0] },
-  { id: "leg", label: "Leg", camera: [1.05, 0.55, 1.5], target: [0.5, 0.42, 0] },
+  { id: "head", label: "Head", camera: [2.55, 1.78, 1.75], target: [1.0, 1.62, 0] },
+  { id: "leg", label: "Leg", camera: [1.6, 0.62, 2.15], target: [0.5, 0.42, 0] },
 ];
 
 export class Studio {

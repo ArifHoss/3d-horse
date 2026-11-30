@@ -57,6 +57,13 @@ body {
   opacity: 0;
 }
 
+/* in the studio view the horse is the subject: drop the help card */
+#hud.studio .card {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
 #hud .top {
   display: flex;
   justify-content: space-between;

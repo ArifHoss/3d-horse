@@ -156,6 +156,7 @@ export function createHud(cb: HudCallbacks): Hud {
     setStudio: (on) => {
       studioBtn.classList.toggle("on", on);
       presetBar.hidden = !on;
+      hud.classList.toggle("studio", on);
     },
     setPreset: (id) => {
       presetBar.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
