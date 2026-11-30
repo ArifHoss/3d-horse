@@ -162,52 +162,54 @@ function trunkPrims(): Prim[] {
  * Neck and head
  * ------------------------------------------------------------------ */
 
-const NECK_ANGLE = 0.70;
+const NECK_ANGLE = 0.78;
 const NECK: Section[] = [
-  // Deep where it ties into the shoulder, narrowing to the poll, the crest
-  // arching over a straight throat. The sections are tilted to the neck's axis
-  // so the loft stays a tube.
-  sec(0.26, 1.640, 1.115, 0.182, NECK_ANGLE),
-  sec(0.40, 1.745, 1.285, 0.176, NECK_ANGLE),
-  sec(0.54, 1.840, 1.470, 0.166, NECK_ANGLE),
-  sec(0.68, 1.925, 1.630, 0.152, NECK_ANGLE),
-  sec(0.82, 2.000, 1.780, 0.134, NECK_ANGLE),
-  sec(0.94, 2.055, 1.880, 0.116, NECK_ANGLE),
+  // Measured off the reference: the crest runs 0.40H (0.65 m) at 45° from the
+  // withers to the poll, and the neck is THIN — 0.46 m deep where it leaves the
+  // shoulder, 0.27 m at mid, 0.19 m under the ears. The old neck was 0.48H at
+  // 32° and 22% too deep, which is what made it read as a slab rather than as
+  // a neck.
+  sec(0.26, 1.660, 1.200, 0.155, NECK_ANGLE),
+  sec(0.38, 1.760, 1.395, 0.145, NECK_ANGLE),
+  sec(0.50, 1.855, 1.560, 0.132, NECK_ANGLE),
+  sec(0.60, 1.935, 1.685, 0.116, NECK_ANGLE),
+  sec(0.68, 1.995, 1.775, 0.100, NECK_ANGLE),
+  sec(0.74, 2.045, 1.855, 0.086, NECK_ANGLE),
 ];
 
+/** The crest line the mane roots on, from the withers to the poll. */
+export const NECK_CREST = { x0: 0.27, y0: 1.660, x1: 0.745, y1: 2.045 };
+
 function neckPrims(): Prim[] {
-  // 0.045, not 0.10: a 10 cm blend radius on a 16 cm-wide neck welds crest,
-  // throat and section tube into a single cylinder. That weld is most of why
-  // the neck read as a slab with a head bolted to it.
-  const out = loft(NECK, 4, 0.15, 0.045);
-  // crest: the arched topline the mane roots on, heaviest over the middle of
-  // the neck where the nuchal ligament sits, tapering to the poll
-  out.push(capsule([0.28, 1.585, 0], [0.58, 1.795, 0], 0.056, 0.05));
-  out.push(capsule([0.58, 1.795, 0], [0.80, 1.910, 0], 0.046, 0.04));
-  out.push(capsule([0.80, 1.910, 0], [0.95, 2.010, 0], 0.038, 0.035));
+  const out = loft(NECK, 4, 0.13, 0.05);
+  // crest: the arched topline, heaviest over the nuchal ligament
+  out.push(capsule([0.27, 1.640, 0], [0.50, 1.790, 0], 0.048, 0.045));
+  out.push(capsule([0.50, 1.790, 0], [0.62, 1.900, 0], 0.038, 0.04));
+  out.push(capsule([0.62, 1.900, 0], [0.745, 2.000, 0], 0.030, 0.035));
   // tie-in into the shoulder
-  out.push(ellipsoid([0.36, 1.44, 0], [0.19, 0.215, 0.165], [0, 0, 0.45], 0.07));
+  out.push(ellipsoid([0.34, 1.46, 0], [0.175, 0.200, 0.150], [0, 0, 0.45], 0.075));
   // throat: the fill under the neck where it meets the chest
-  out.push(ellipsoid([0.60, 1.34, 0], [0.235, 0.185, 0.148], [0, 0, 0.5], 0.09));
+  out.push(ellipsoid([0.52, 1.39, 0], [0.200, 0.165, 0.130], [0, 0, 0.55], 0.085));
   for (const s of SIDES) {
-    // brachiocephalicus: the long muscle down the lower side of the neck. It
-    // stands proud of the section tube so the neck has a lit ridge instead of
-    // a smooth cylinder, and it is what the jugular groove is a groove in.
-    out.push(capsule([0.42, 1.40, 0.102 * s], [0.84, 1.83, 0.080 * s], 0.050, 0.03));
-    out.push(subtract(capsule([0.80, 1.70, 0.122 * s], [0.42, 1.33, 0.128 * s], 0.011, 0.03), 0.03));
+    // brachiocephalicus: the long muscle down the lower side of the neck
+    out.push(capsule([0.40, 1.45, 0.090 * s], [0.66, 1.76, 0.070 * s], 0.042, 0.03));
+    out.push(subtract(capsule([0.63, 1.66, 0.104 * s], [0.40, 1.38, 0.112 * s], 0.010, 0.03), 0.028));
   }
   return out;
 }
 
-/** The face axis: from the poll, 56° below horizontal. */
-const FACE_ANGLE = -0.9774;
+/** The face axis: from the poll, 47° below horizontal. */
+const FACE_ANGLE = -0.8203;
+/** Design lengths below are in "head units" of this scale. */
+const HEAD_LEN = 0.86;
 const FACE_DIR: Vec3 = [Math.cos(FACE_ANGLE), Math.sin(FACE_ANGLE), 0];
-export const POLL: Vec3 = [0.950, 2.060, 0];
+export const POLL: Vec3 = [0.745, 2.050, 0];
 /** A point `along` the face axis, `up` perpendicular to it. */
 function facePoint(along: number, up: number): Vec3 {
   const nx = -Math.sin(FACE_ANGLE);
   const ny = Math.cos(FACE_ANGLE);
-  return [POLL[0] + FACE_DIR[0] * along + nx * up, POLL[1] + FACE_DIR[1] * along + ny * up, 0];
+  const a = along * HEAD_LEN;
+  return [POLL[0] + FACE_DIR[0] * a + nx * up, POLL[1] + FACE_DIR[1] * a + ny * up, 0];
 }
 
 /**
@@ -226,7 +228,7 @@ export function faceCoords(x: number, y: number): [number, number] {
   const ny = Math.cos(FACE_ANGLE);
   const dx = x - POLL[0];
   const dy = y - POLL[1];
-  return [dx * FACE_DIR[0] + dy * FACE_DIR[1], dx * nx + dy * ny];
+  return [(dx * FACE_DIR[0] + dy * FACE_DIR[1]) / HEAD_LEN, dx * nx + dy * ny];
 }
 
 export function nostrilCentre(side: number): Vec3 {
@@ -272,7 +274,7 @@ function headPrims(): Prim[] {
   for (const s of SIDES) {
     // ---- jowl: the round flat masseter that makes the head as wide as it is
     // deep at the cheek, and whose lower edge is the jawline seen in profile
-    out.push(ellipsoid(fp(0.145, -0.050, 0.070 * s), [0.112, 0.122, 0.046], [0, 0, RZ], 0.026));
+    out.push(ellipsoid(fp(0.145, -0.050, 0.074 * s), [0.115, 0.128, 0.050], [0, 0, RZ], 0.026));
     // ---- cheekbone (zygomatic arch): the ridge from under the eye back to
     // the ear, and the reason the cheek has a lit upper edge
     out.push(capsule(fp(0.105, 0.002, 0.082 * s), fp(0.255, -0.026, 0.070 * s), 0.016, 0.020));
@@ -314,8 +316,8 @@ function headPrims(): Prim[] {
     const earEuler: [number, number, number] = [0.20 * s, -0.14 * s, 0.10];
     const upper: Vec3 = [ec[0] - 0.018, ec[1] + 0.080, 0.050 * s];
     // the leaf: thin front-to-back (rx), tall (ry), wide (rz)
-    out.push(ellipsoid(ec, [0.018, 0.070, 0.046], earEuler, 0.020));
-    out.push(ellipsoid(upper, [0.015, 0.055, 0.038], [0.20 * s, -0.16 * s, 0.16], 0.016));
+    out.push(ellipsoid(ec, [0.020, 0.080, 0.052], earEuler, 0.020));
+    out.push(ellipsoid(upper, [0.016, 0.062, 0.043], [0.20 * s, -0.16 * s, 0.16], 0.016));
     // scoop the front face into a shallow cup opening forward. It has to stay
     // shallow: a carve this size taking 80% of the leaf's width left a
     // paper-thin shell, and the ears read as antennae.
@@ -343,16 +345,16 @@ function legPrims(side: number, front: boolean): Prim[] {
       cone(s(0.735, 1.12), s(0.755, 0.60), 0.120, 0.058, 0.025),
       // carpus (knee): broader than the cannon above and below it, with a
       // forward-facing knob — the joint you can find by touch on a real horse
-      ellipsoid([0.758, 0.575, z], [0.062, 0.075, 0.058], [0, 0, 0.05], 0.015),
+      ellipsoid([0.756, 0.578, z], [0.078, 0.070, 0.062], [0, 0, 0.05], 0.018),
       // cannon — slim, vertical, flat at the sides, wider from the front
-      cone(s(0.762, 0.55), s(0.768, 0.245), 0.050, 0.043, 0.012),
+      cone(s(0.760, 0.548), s(0.768, 0.245), 0.043, 0.038, 0.012),
       // flexor tendon: the cord running down the back of the cannon, set off
       // from the bone by a groove so the lower leg reads as sinew, not a tube
       cone(s(0.736, 0.53), s(0.746, 0.25), 0.019, 0.016, 0.012),
       // fetlock: broader than the cannon, knuckling over the pastern
-      sphere(s(0.770, 0.225), 0.058, 0.014),
+      ellipsoid([0.770, 0.228, z], [0.062, 0.050, 0.055], [0, 0, 0], 0.014),
       // pastern: short, sloping forward
-      cone(s(0.772, 0.205), s(0.776, 0.105), 0.050, 0.056, 0.012),
+      cone(s(0.772, 0.202), s(0.778, 0.105), 0.045, 0.052, 0.012),
       // coronet: the crisp band where hair stops and horn begins
       cone(s(0.777, 0.105), s(0.780, 0.075), 0.058, 0.062, 0.010),
       // hoof wall: a wedge, sloped at the toe and square at the heel, longer
@@ -377,17 +379,17 @@ function legPrims(side: number, front: boolean): Prim[] {
     ellipsoid([-0.57, 0.995, z * 0.95], [0.082, 0.105, 0.072], [0, 0, 0.1], 0.03),
     // gaskin (tibia) — the muscular second thigh, bulging in and out, tapering
     // to the hock
-    cone(s(-0.68, 1.00), s(-0.735, 0.60), 0.112, 0.055, 0.03),
+    cone(s(-0.68, 1.00), s(-0.735, 0.61), 0.108, 0.050, 0.03),
     ellipsoid([-0.715, 0.85, z], [0.072, 0.130, 0.078], [0, 0, 0.12], 0.03), // gaskin belly
     // ---- hock: an angular joint, flat-sided, with a point sticking back ----
-    ellipsoid([-0.735, 0.565, z], [0.052, 0.062, 0.048], [0, 0, 0.1], 0.014),
+    ellipsoid([-0.735, 0.568, z], [0.070, 0.062, 0.052], [0, 0, 0.1], 0.016),
     // point of hock (calcaneal tuber) projecting up and back
     cone(s(-0.742, 0.575), s(-0.800, 0.630), 0.028, 0.020, 0.010),
     // cannon — short, slim, vertical, with a clean narrowing out of the hock
-    cone(s(-0.737, 0.53), s(-0.728, 0.24), 0.045, 0.040, 0.012),
+    cone(s(-0.733, 0.532), s(-0.728, 0.24), 0.040, 0.036, 0.012),
     // flexor tendon down the back of the hind cannon
     cone(s(-0.770, 0.51), s(-0.756, 0.25), 0.017, 0.014, 0.012),
-    sphere(s(-0.724, 0.22), 0.055, 0.014),
+    ellipsoid([-0.726, 0.224, z], [0.058, 0.048, 0.052], [0, 0, 0], 0.014),
     cone(s(-0.722, 0.20), s(-0.719, 0.10), 0.046, 0.052, 0.012),
     cone(s(-0.718, 0.10), s(-0.719, 0.075), 0.053, 0.056, 0.010),
     cone(s(-0.719, 0.075), s(-0.708, 0.004), 0.056, 0.060, 0.012),
@@ -462,15 +464,15 @@ export function joints(): Joints {
     pelvis: [-0.62, 1.30, 0],
     spine: [-0.05, 1.30, 0],
     chest: [0.36, 1.28, 0],
-    neck1: [0.36, 1.44, 0],
-    neck2: [0.66, 1.74, 0],
+    neck1: [0.34, 1.47, 0],
+    neck2: [0.55, 1.72, 0],
     head: POLL,
     muzzle: facePoint(0.60, 0),
     tail1: [-0.90, 1.47, 0],
     tail2: [-0.98, 1.25, 0],
     tail3: [-1.01, 0.98, 0],
-    earL: [0.975, 2.135, -0.060],
-    earR: [0.975, 2.135, 0.060],
+    earL: [0.760, 2.120, -0.055],
+    earR: [0.760, 2.120, 0.055],
   };
 }
 
