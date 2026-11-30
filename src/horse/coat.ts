@@ -241,7 +241,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
 
     // ambient occlusion from the SDF darkens creases
     const ao = mesh.ao[v];
-    const shade = 0.55 + 0.45 * ao;
+    const shade = 0.34 + 0.66 * ao;
     r *= shade; g *= shade; b *= shade;
 
     out[v * 3] = r;

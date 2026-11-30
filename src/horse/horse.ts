@@ -146,8 +146,8 @@ export class Horse {
     // line so it forms strands, turned into a normal perturbation and a
     // little colour break-up.
     const furUniforms = {
-      uFurStrength: { value: 0.07 },
-      uFurDark: { value: 0.018 },
+      uFurStrength: { value: 0.11 },
+      uFurDark: { value: 0.045 },
       uViewRot: { value: new THREE.Matrix3() },
     };
     this.furUniforms = furUniforms;
@@ -280,14 +280,14 @@ export class Horse {
     // A horse's eye shows a dark, forward-facing ball set into a bony socket,
     // framed by upper and lower lids — and it sits IN the socket, not on it:
     // at 9 mm proud of the skull the ball reads as a cartoon googly eye.
-    const eyeR = 0.024;
+    const eyeR = 0.022;
     for (const side of [1, -1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeR, 28, 20), eyeMat);
       eye.scale.set(1, 1.12, 0.80);
       // seated into the carved socket at along≈0.19 on the face axis, and
       // nudged forward (+x) so it faces slightly ahead rather than straight out
       const e = eyeCentre(side);
-      eye.position.set(e[0] - headRest[0] + 0.002, e[1] - headRest[1], e[2] * 0.90);
+      eye.position.set(e[0] - headRest[0] + 0.002, e[1] - headRest[1], e[2] * 0.86);
       headBone.add(eye);
 
       const pupil = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.62, 18, 14), pupilMat);

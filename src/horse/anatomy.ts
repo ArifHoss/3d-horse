@@ -152,6 +152,11 @@ function trunkPrims(): Prim[] {
   // gluteal masses. Shallow and wide, so it shades the split instead of
   // cutting a canyon into the back.
   out.push(subtract(capsule([-0.50, 1.640, 0], [-0.84, 1.545, 0], 0.010, 0.06), 0.045));
+  // pectorals: the two slabs between and in front of the forelegs. They fill
+  // the floor of the chest and give the girth its depth from the front.
+  for (const s of SIDES) {
+    out.push(ellipsoid([0.70, 1.11, 0.075 * s], [0.115, 0.105, 0.058], [0, 0, 0.35], 0.10));
+  }
   // tail dock: the skin-covered base of the tail, leaving the top of the
   // buttocks along the croup line. Tail hair roots on this.
   out.push(cone([-0.90, 1.470, 0], [-1.02, 1.285, 0], 0.050, 0.028, 0.045));
@@ -199,17 +204,17 @@ function neckPrims(): Prim[] {
 }
 
 /** The face axis: from the poll, 47° below horizontal. */
-const FACE_ANGLE = -0.8203;
+export const FACE_ANGLE = -0.8203;
 /** Design lengths below are in "head units" of this scale. */
 const HEAD_LEN = 0.86;
 const FACE_DIR: Vec3 = [Math.cos(FACE_ANGLE), Math.sin(FACE_ANGLE), 0];
 export const POLL: Vec3 = [0.745, 2.050, 0];
 /** A point `along` the face axis, `up` perpendicular to it. */
-function facePoint(along: number, up: number): Vec3 {
+export function facePoint(along: number, up: number, z = 0): Vec3 {
   const nx = -Math.sin(FACE_ANGLE);
   const ny = Math.cos(FACE_ANGLE);
   const a = along * HEAD_LEN;
-  return [POLL[0] + FACE_DIR[0] * a + nx * up, POLL[1] + FACE_DIR[1] * a + ny * up, 0];
+  return [POLL[0] + FACE_DIR[0] * a + nx * up, POLL[1] + FACE_DIR[1] * a + ny * up, z];
 }
 
 /**
@@ -312,18 +317,18 @@ function headPrims(): Prim[] {
   // ---- ears: broad cupped leaves on top of the poll, sloping out and back,
   // tips curling in. 12 cm tall on a 62 cm head, as in the reference ----
   for (const s of SIDES) {
-    const ec: Vec3 = [POLL[0] + 0.012, POLL[1] + 0.062, 0.058 * s];
-    const earEuler: [number, number, number] = [0.20 * s, -0.14 * s, 0.10];
-    const upper: Vec3 = [ec[0] - 0.018, ec[1] + 0.080, 0.050 * s];
+    const ec: Vec3 = [POLL[0] + 0.002, POLL[1] + 0.092, 0.064 * s];
+    const earEuler: [number, number, number] = [0.16 * s, -0.42 * s, 0.20 * s];
+    const upper: Vec3 = [ec[0] - 0.018, ec[1] + 0.078, 0.052 * s];
     // the leaf: thin front-to-back (rx), tall (ry), wide (rz)
-    out.push(ellipsoid(ec, [0.020, 0.080, 0.052], earEuler, 0.020));
-    out.push(ellipsoid(upper, [0.016, 0.062, 0.043], [0.20 * s, -0.16 * s, 0.16], 0.016));
+    out.push(ellipsoid(ec, [0.028, 0.078, 0.058], earEuler, 0.020));
+    out.push(ellipsoid(upper, [0.024, 0.062, 0.050], [0.16 * s, -0.42 * s, 0.20 * s], 0.016));
     // scoop the front face into a shallow cup opening forward. It has to stay
     // shallow: a carve this size taking 80% of the leaf's width left a
     // paper-thin shell, and the ears read as antennae.
-    out.push(subtract(ellipsoid([ec[0] + 0.013, ec[1] + 0.004, ec[2] - 0.003 * s], [0.009, 0.055, 0.019], earEuler, 0.010), 0.012));
+    out.push(subtract(ellipsoid([ec[0] + 0.011, ec[1] + 0.006, ec[2] - 0.002 * s], [0.006, 0.048, 0.017], earEuler, 0.010), 0.012));
     // the tip curls inward, toward the other ear
-    out.push(ellipsoid([ec[0] - 0.030, ec[1] + 0.138, 0.038 * s], [0.014, 0.026, 0.020], [0.20 * s, -0.16 * s, 0.16], 0.012));
+    out.push(ellipsoid([ec[0] - 0.040, ec[1] + 0.156, 0.034 * s], [0.013, 0.030, 0.022], [0.22 * s, -0.18 * s, 0.16], 0.012));
   }
 
   return out;
@@ -341,6 +346,9 @@ function legPrims(side: number, front: boolean): Prim[] {
       // upper arm: the triceps mass filling the space between the point of
       // shoulder and the elbow, tied into the chest
       ellipsoid([0.70, 1.19, z * 0.94], [0.140, 0.205, 0.100], [0, 0, -0.20], 0.06),
+      // the elbow's rear swell, just above the forearm: what makes the front
+      // leg read as attached to a shoulder rather than plugged into the chest
+      ellipsoid([0.63, 1.02, z * 0.88], [0.075, 0.105, 0.070], [0, 0, 0.25], 0.09),
       // forearm — muscular at the top (behind the radius), tapering to the knee
       cone(s(0.735, 1.12), s(0.755, 0.60), 0.120, 0.058, 0.025),
       // carpus (knee): broader than the cannon above and below it, with a

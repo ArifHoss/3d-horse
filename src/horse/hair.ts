@@ -10,7 +10,7 @@
 import type { MeshData } from "../core/isosurface";
 import { buildSdf } from "./anatomy";
 import { clamp, hash3, TAU } from "../core/math";
-import { NECK_CREST, type Joints, type Vec3 } from "./anatomy";
+import { FACE_ANGLE, NECK_CREST, facePoint, type Joints, type Vec3 } from "./anatomy";
 
 interface RibbonBuilder {
   positions: number[];
@@ -139,7 +139,7 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
   const b: RibbonBuilder = { positions: [], indices: [], count: 0 };
   // a dense mane: many strands, layered, sheeting to the off side so it reads
   // as a falling curtain of hair rather than a row of spikes on the ridge.
-  const strands = 460;
+  const strands = 360;
 
   for (let i = 0; i < strands; i++) {
     const u = i / (strands - 1);
@@ -161,12 +161,16 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
     // strands break back across the crest so the parting line is not a seam.
     const side = h3 > 0.88 ? -1 : 1;
     const clump = Math.sin(u * TAU * 7 + h1 * 0.6) * 0.5 + 0.5; // 0..1 lock mask
+    // a slow mask that leaves partings: without them every strand fills the
+    // gap and the mane reads as one painted wedge at a distance
+    const parting = Math.sin(u * TAU * 4.3 + 1.1) * 0.5 + 0.5;
+    if (parting > 0.95) continue;
     // a second, slower wave so locks sit at slightly different lengths
     const lockLen = 0.82 + 0.18 * (Math.sin(u * TAU * 3.3 + h2 * 1.7) * 0.5 + 0.5);
     // the TOTAL sideways drift of the strand, spread over the fall — a constant
     // per-segment drift accumulates into a horizontal spike
     const drift = (0.012 + clump * 0.018 + h1 * 0.008) * side;
-    const layer = 0.003 + clump * 0.006 + h1 * 0.004;
+    const layer = 0.003 + clump * 0.005 + h1 * 0.003 + parting * 0.006;
     // the neck leans forward as it rises, so a strand hanging under gravity
     // does not follow a vertical line in x
     const lean = (root[0] - 0.31) * 0.10;
@@ -181,10 +185,10 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
       const y = root[1] - v * length * lockLen;
       let z: number;
       if (s === 0) {
-        // the root sits on the crest itself: keep the crest's height and step
-        // just off the midline, so the curtain's top edge is the crest line
+        // root a centimetre below the crest and just off the midline: the
+        // crest then shows as skin above the hair instead of a seam
         z = lastZ;
-        pts.push([x, root[1], z]);
+        pts.push([x, root[1] - 0.012, z]);
         widths.push(width);
         continue;
       } else if (sdf(x, y, 0) < 0.004) {
@@ -202,42 +206,36 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
     addRibbon(b, pts, widths.map((w) => w * 0.75), "x");
   }
 
-  // forelock: a solid tuft over the forehead, between the ears
+  // ---- forelock: strands over the forehead, between the ears ----
+  // These have to be built on the FACE AXIS. The old ones were hard-coded to
+  // the previous poll and pushed out along a fixed 52° direction, so when the
+  // head moved they became a fan of bristles standing in the air in front of
+  // the eye.
   {
-    const rows = 14;
-    const cols = 4;
-    const grid: Vec3[][] = [];
-    for (let r = 0; r < rows; r++) {
-      const u = r / (rows - 1);
-      const t = 0.9 + u * 0.1;
-      const root = crestPoint(sdf, t);
-      const row: Vec3[] = [];
-      for (let c = 0; c < cols; c++) {
-        const v = c / (cols - 1);
-        const x = root[0] + 0.085 * v + (u - 0.5) * 0.03 * v;
-        const y = root[1] - 0.11 * v - Math.abs(u - 0.5) * 0.01;
-        row.push(pushOut(sdf, [x, y, (u - 0.5) * 0.11], [0.788, 0.616, 0], 0.006));
+    const up: Vec3 = [-Math.sin(FACE_ANGLE), Math.cos(FACE_ANGLE), 0];
+    for (let i = 0; i < 90; i++) {
+      const h1 = hash3(i, seed + 31, 41);
+      const h2 = hash3(i, seed + 31, 42);
+      const h3 = hash3(i, seed + 31, 43);
+      // roots sit on the crown between the ears, spread across the forehead
+      const a0 = 0.015 + h1 * 0.05;
+      const z0 = (h2 - 0.5) * 0.075;
+      const root = pushOut(sdf, facePoint(a0, -0.02, z0), up, 0.006);
+      const pts: Vec3[] = [root];
+      const widths: number[] = [0.012 + h3 * 0.010];
+      // fall forward and down over the face, staying on the skin
+      const steps = 5;
+      const span = 0.10 + h3 * 0.09;
+      for (let k = 1; k <= steps; k++) {
+        const v = k / steps;
+        const a = a0 + span * v;
+        const drift = (h2 - 0.5) * 0.03 * v;
+        const p = pushOut(sdf, facePoint(a, -0.03, z0 + drift), up, 0.006 + 0.004 * v);
+        pts.push(p);
+        widths.push((0.012 + h3 * 0.010) * (1 - v * 0.7));
       }
-      grid.push(row);
+      addRibbon(b, pts, widths, "z");
     }
-    addSheet(b, grid);
-  }
-
-  for (let i = 0; i < 34; i++) {
-    const h1 = hash3(i, seed + 7, 5);
-    const h2 = hash3(i, seed + 7, 6);
-    const root: Vec3 = [1.0 - h1 * 0.015, 1.995, (h2 - 0.5) * 0.17];
-    const pts: Vec3[] = [];
-    const widths: number[] = [];
-    const length = 0.10 + h1 * 0.10;
-    for (let s = 0; s <= 5; s++) {
-      const v = s / 5;
-      const p: Vec3 = [root[0] + 0.10 * v, root[1] - length * v * 0.95, root[2]];
-      const out = pushOut(sdf, p, [0.788, 0.616, 0], 0.006);
-      pts.push([out[0] + (h2 - 0.5) * 0.012, out[1], out[2] + (h2 - 0.5) * 0.05 * v]);
-      widths.push(0.011 * (1 - v * 0.75));
-    }
-    addRibbon(b, pts, widths);
   }
 
   void joints;
