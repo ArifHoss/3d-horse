@@ -33,7 +33,15 @@ ground.receiveShadow = true;
 scene.add(ground);
 
 const sdf = buildSdf();
-console.log("probe", [0, 1.3, 0].map((_, i) => 0), 
+{
+  const line: string[] = [];
+  for (let z = 0; z <= 0.30; z += 0.02) line.push(sdf(-0.30, 1.10, z).toFixed(2));
+  console.log("flank z-scan (x=-0.30,y=1.10):", line.join(" "));
+  const line2: string[] = [];
+  for (let x = -0.60; x <= 0.10; x += 0.05) line2.push(sdf(x, 1.10, 0.19).toFixed(2));
+  console.log("flank x-scan (y=1.10,z=0.19):", line2.join(" "));
+}
+if (0) console.log("probe", [0, 1.3, 0].map((_, i) => 0), 
   "barrel", sdf(0, 1.3, 0).toFixed(3),
   "chest", sdf(0.4, 1.3, 0).toFixed(3),
   "croup", sdf(-0.6, 1.35, 0).toFixed(3),

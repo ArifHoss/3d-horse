@@ -3,7 +3,7 @@
  */
 
 import * as THREE from "three";
-import { buildSdf, joints, SDF_BOUNDS, type Joints, type Vec3 } from "./anatomy";
+import { buildSdf, eyeCentre, joints, nostrilCentre, SDF_BOUNDS, type Joints, type Vec3 } from "./anatomy";
 import { surfaceNets, type MeshData } from "../core/isosurface";
 import { adjacency, computeSkin, legChains, Rig, type LegChain } from "./rig";
 import { GAITS, gaitSpeed, hoofTargets, solveLeg, type GaitName } from "./gaits";
@@ -109,10 +109,7 @@ export class Horse {
     // keeps the SDF→mesh→rig pipeline untouched — it is pure vertex detail.
     {
       const flare = new Float32Array(mesh.vertexCount * 3);
-      const nostrils: Vec3[] = [
-        [1.278, 1.579, 0.047],
-        [1.278, 1.579, -0.047],
-      ];
+      const nostrils: Vec3[] = [nostrilCentre(1), nostrilCentre(-1)];
       for (let v = 0; v < mesh.vertexCount; v++) {
         const px = mesh.positions[v * 3];
         const py = mesh.positions[v * 3 + 1];
@@ -280,18 +277,20 @@ export class Horse {
       clearcoatRoughness: 0.02,
     });
     const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    // A horse's eye shows about 5 cm of a dark, slightly forward-facing ball
-    // set into a bony socket and framed by upper and lower lids.
-    const eyeR = 0.028;
+    // A horse's eye shows a dark, forward-facing ball set into a bony socket,
+    // framed by upper and lower lids — and it sits IN the socket, not on it:
+    // at 9 mm proud of the skull the ball reads as a cartoon googly eye.
+    const eyeR = 0.024;
     for (const side of [1, -1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeR, 28, 20), eyeMat);
-      eye.scale.set(1, 1.16, 0.84);
+      eye.scale.set(1, 1.12, 0.80);
       // seated into the carved socket at along≈0.19 on the face axis, and
       // nudged forward (+x) so it faces slightly ahead rather than straight out
-      eye.position.set(1.101 - headRest[0], 1.836 - headRest[1], 0.085 * side);
+      const e = eyeCentre(side);
+      eye.position.set(e[0] - headRest[0] + 0.002, e[1] - headRest[1], e[2] * 0.90);
       headBone.add(eye);
 
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.5, 18, 14), pupilMat);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.62, 18, 14), pupilMat);
       pupil.position.set(0.009, 0.001, 0.014 * side);
       pupil.scale.set(1, 1.3, 0.6);
       eye.add(pupil);
@@ -302,17 +301,17 @@ export class Horse {
 
       // lid rim: an almond frame sitting in the socket around the ball, tilted
       // to follow the eye's forward-leaning long axis
-      const lid = new THREE.Mesh(new THREE.TorusGeometry(eyeR * 1.02, 0.009, 12, 30), this.lidMat);
+      const lid = new THREE.Mesh(new THREE.TorusGeometry(eyeR * 0.96, 0.0065, 12, 30), this.lidMat);
       lid.position.copy(eye.position);
       lid.position.x += 0.004;
-      lid.scale.set(1.08, 1.34, 1);
+      lid.scale.set(1.04, 1.22, 1);
       lid.rotation.set(0, 0, 0.32 * side);
       headBone.add(lid);
       this.lids.push(lid);
 
       // upper lid: a hooded fold of skin over the top of the eye
-      const hood = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 1.12, 20, 14), this.lidMat);
-      hood.scale.set(1.05, 0.5, 0.7);
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 1.02, 20, 14), this.lidMat);
+      hood.scale.set(1.02, 0.42, 0.62);
       hood.position.copy(eye.position);
       hood.position.x -= 0.004;
       hood.position.y += eyeR * 0.82;

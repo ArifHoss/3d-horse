@@ -147,44 +147,48 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
     const h2 = hash3(i, seed, 2);
     const h3 = hash3(i, seed, 3);
 
-    // the ends taper but never go bald — a real mane thins toward the poll
-    // and withers without leaving a gap
-    const endFade = 0.5 + 0.5 * Math.min(1, Math.sin(clamp(u, 0, 1) * Math.PI) * 1.7);
-    const length = (0.21 + h2 * 0.24) * endFade + 0.05;
-    const width = 0.017 + h1 * 0.019;
-    // the mane lies flat against the off (right, +z) side of the neck in
-    // CLUMPS: a low-frequency wave along the crest gives neighbouring strands
-    // a shared drape, so the hair falls in locks instead of an even curtain.
-    // A few strands break back across the crest to break the parting line.
-    const flyaway = h3 > 0.94;
-    const side = h3 > 0.84 ? -1 : 1;
+    // Length: a real mane falls 10–25 cm past the crest, thinning at both ends
+    // without ever going bald. Anything longer turns into a curtain over the
+    // shoulder.
+    const endFade = 0.55 + 0.45 * Math.min(1, Math.sin(clamp(u, 0, 1) * Math.PI) * 1.6);
+    const length = (0.075 + h2 * 0.095) * endFade + 0.025;
+    const width = 0.010 + h1 * 0.011;
+    // The mane lies on the off (right, +z) side of the crest in CLUMPS: a
+    // low-frequency wave along the crest gives neighbouring strands a shared
+    // drape, so the hair falls in locks instead of an even curtain. A few
+    // strands break back across the crest so the parting line is not a seam.
+    const side = h3 > 0.88 ? -1 : 1;
     const clump = Math.sin(u * TAU * 7 + h1 * 0.6) * 0.5 + 0.5; // 0..1 lock mask
-    // lie flat on the neck: a strong, clump-modulated sideways drape
-    const drape = (0.09 + clump * 0.06 + h1 * 0.03) * side;
-    const layer = 0.004 + clump * 0.01 + h1 * 0.01;
+    // the TOTAL sideways drift of the strand, spread over the fall — a constant
+    // per-segment drift accumulates into a horizontal spike
+    const drift = (0.012 + clump * 0.018 + h1 * 0.008) * side;
+    const layer = 0.003 + clump * 0.006 + h1 * 0.004;
+    // the neck leans forward as it rises, so a strand hanging under gravity
+    // does not follow a vertical line in x
+    const lean = (root[0] - 0.31) * 0.10;
 
     const pts: Vec3[] = [];
     const widths: number[] = [];
-    const segments = 7;
-    // hang from the crest, hugging the neck and sheeting to the side in locks
+    const segments = 6;
+    let lastZ = 0.012 + h1 * 0.016 * side;
     for (let s = 0; s <= segments; s++) {
       const v = s / segments;
-      const x = root[0] - 0.015 * v - 0.06 * v * v + (h2 - 0.5) * 0.025 * v;
-      const y = root[1] - v * length * 0.97;
-      // the root sits on the crest, then the strand lies on the neck's side
-      // and finally falls free, carried to the off side
-      let out: Vec3;
-      if (v < 0.12) {
-        out = [x, y + 0.008 + h1 * 0.006, 0.012 + h1 * 0.016 * side];
-      } else if (v < 0.78) {
-        // press the strand onto the neck's surface, then carry it to the side
-        const o = pushOut(sdf, [x, y, 0], [0, 0, side], 0.005 + layer + (flyaway ? 0.011 : 0));
-        out = [o[0], o[1], o[2] + drape * v];
+      const x = root[0] + lean * v * v + (h2 - 0.5) * 0.02 * v;
+      const y = root[1] - v * length;
+      let z: number;
+      if (s === 0) {
+        // the root sits on the crest itself
+        z = lastZ;
+      } else if (sdf(x, y, 0) < 0.004) {
+        // still over the neck: lie on its surface, a hair's breadth clear
+        z = pushOut(sdf, [x, y, 0], [0, 0, side], 0.004 + layer)[2] + drift * v;
       } else {
-        out = [x - 0.008, y, anchoredZ(pts, v) + drape * v];
+        // past the neck's underline: fall free, keeping the last offset
+        z = lastZ + drift * 0.05;
       }
-      pts.push(out);
-      widths.push(width * (1 - v * 0.5));
+      lastZ = z;
+      pts.push([x, y, z]);
+      widths.push(width * (1 - v * 0.45));
     }
     addRibbon(b, pts, widths, "z");
     addRibbon(b, pts, widths.map((w) => w * 0.75), "x");
@@ -259,13 +263,13 @@ export function buildTail(joints: Joints, seed = 2): MeshData {
     const ch2 = hash3(c, seed, 22);
     const ch3 = hash3(c, seed, 23);
     // where the clump leaves the dock: spread sideways (z) and in depth (x)
-    const czBase = (ch1 - 0.5) * 0.12;
-    const cxBase = (ch2 - 0.5) * 0.045;
+    const czBase = (ch1 - 0.5) * 0.075;
+    const cxBase = (ch2 - 0.5) * 0.04;
     // how far the clump drifts to its side as it falls, and its length
-    const czDrift = czBase * 1.5 + (ch3 - 0.5) * 0.05;
+    const czDrift = czBase * 1.2 + (ch3 - 0.5) * 0.03;
     const clumpLen = 0.6 + ch3 * 0.34;
     // each clump waves on its own phase and rate
-    const waveAmp = 0.012 + ch2 * 0.022;
+    const waveAmp = 0.008 + ch2 * 0.014;
     const wavePh = ch1 * TAU;
     const waveFreq = 2.0 + ch3 * 2.2;
     const waveSign = c % 2 === 0 ? 1 : -1;
@@ -283,7 +287,7 @@ export function buildTail(joints: Joints, seed = 2): MeshData {
         czBase + (h1 - 0.5) * 0.022,
       ];
       const length = clumpLen * (0.78 + h2 * 0.44); // random length variation
-      const width = 0.019 + h1 * 0.028;
+      const width = 0.026 + h1 * 0.030;
       const pts: Vec3[] = [];
       const widths: number[] = [];
       const segments = 8;
