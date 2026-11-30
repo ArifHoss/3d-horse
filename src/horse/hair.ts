@@ -9,7 +9,7 @@
 
 import type { MeshData } from "../core/isosurface";
 import { buildSdf } from "./anatomy";
-import { clamp, hash3 } from "../core/math";
+import { clamp, hash3, TAU } from "../core/math";
 import type { Joints, Vec3 } from "./anatomy";
 
 interface RibbonBuilder {
@@ -135,7 +135,9 @@ function crestPoint(sdf: Sdf, t: number): Vec3 {
 export function buildMane(joints: Joints, seed = 1): MeshData {
   const sdf = buildSdf();
   const b: RibbonBuilder = { positions: [], indices: [], count: 0 };
-  const strands = 170;
+  // a dense mane: many strands, layered, sheeting to the off side so it reads
+  // as a falling curtain of hair rather than a row of spikes on the ridge.
+  const strands = 340;
 
   for (let i = 0; i < strands; i++) {
     const u = i / (strands - 1);
@@ -145,34 +147,47 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
     const h2 = hash3(i, seed, 2);
     const h3 = hash3(i, seed, 3);
 
-    const endFade = Math.min(1, Math.sin(Math.min(1, Math.max(0, u)) * Math.PI) * 2.2);
-    const length = (0.18 + h2 * 0.26) * endFade + 0.03;
-    const width = 0.013 + h1 * 0.015;
-    const layer = h3 > 0.72 ? 0.02 + h1 * 0.012 : 0.001 + h1 * 0.009;
+    // the ends taper but never go bald — a real mane thins toward the poll
+    // and withers without leaving a gap
+    const endFade = 0.5 + 0.5 * Math.min(1, Math.sin(clamp(u, 0, 1) * Math.PI) * 1.7);
+    const length = (0.21 + h2 * 0.24) * endFade + 0.05;
+    const width = 0.017 + h1 * 0.019;
+    // the mane lies flat against the off (right, +z) side of the neck in
+    // CLUMPS: a low-frequency wave along the crest gives neighbouring strands
+    // a shared drape, so the hair falls in locks instead of an even curtain.
+    // A few strands break back across the crest to break the parting line.
+    const flyaway = h3 > 0.94;
+    const side = h3 > 0.84 ? -1 : 1;
+    const clump = Math.sin(u * TAU * 7 + h1 * 0.6) * 0.5 + 0.5; // 0..1 lock mask
+    // lie flat on the neck: a strong, clump-modulated sideways drape
+    const drape = (0.09 + clump * 0.06 + h1 * 0.03) * side;
+    const layer = 0.004 + clump * 0.01 + h1 * 0.01;
 
     const pts: Vec3[] = [];
     const widths: number[] = [];
-    const segments = 5;
-    // hang from the crest, drifting slightly back
+    const segments = 7;
+    // hang from the crest, hugging the neck and sheeting to the side in locks
     for (let s = 0; s <= segments; s++) {
       const v = s / segments;
-      const x = root[0] - 0.02 * v - 0.09 * v * v + (h2 - 0.5) * 0.03 * v;
+      const x = root[0] - 0.015 * v - 0.06 * v * v + (h2 - 0.5) * 0.025 * v;
       const y = root[1] - v * length * 0.97;
-      // snap the first two thirds onto the neck's side, then let it hang free
+      // the root sits on the crest, then the strand lies on the neck's side
+      // and finally falls free, carried to the off side
       let out: Vec3;
       if (v < 0.12) {
-        // the root sits on the crest itself
-        out = [x, y + 0.008 + h1 * 0.006, 0.012 + h1 * 0.02];
-      } else if (v < 0.75) {
-        out = pushOut(sdf, [x, y, 0], [0, 0, 1], 0.006 + layer);
+        out = [x, y + 0.008 + h1 * 0.006, 0.012 + h1 * 0.016 * side];
+      } else if (v < 0.78) {
+        // press the strand onto the neck's surface, then carry it to the side
+        const o = pushOut(sdf, [x, y, 0], [0, 0, side], 0.005 + layer + (flyaway ? 0.011 : 0));
+        out = [o[0], o[1], o[2] + drape * v];
       } else {
-        out = [x - 0.01, y, anchoredZ(pts, v)];
+        out = [x - 0.008, y, anchoredZ(pts, v) + drape * v];
       }
       pts.push(out);
-      widths.push(width * (1 - v * 0.8));
+      widths.push(width * (1 - v * 0.5));
     }
     addRibbon(b, pts, widths, "z");
-    addRibbon(b, pts, widths.map((w) => w * 0.7), "x");
+    addRibbon(b, pts, widths.map((w) => w * 0.75), "x");
   }
 
   // forelock: a solid tuft over the forehead, between the ears
@@ -226,47 +241,67 @@ function anchoredZ(pts: Vec3[], v: number): number {
 
 export function buildTail(joints: Joints, seed = 2): MeshData {
   const b: RibbonBuilder = { positions: [], indices: [], count: 0 };
-  // the dock: the fleshy base, from the croup back and down
-  const dockA: Vec3 = [-0.945, 1.445, 0];
-  const dockB: Vec3 = [-1.10, 1.295, 0];
-  const strands = 380;
+  // The tail is built as CLUMPS of narrow tapered ribbons rather than one
+  // slab. Each clump leaves the skin-covered dock as a loca of hair that
+  // falls, sweeps back and fans out, with its own length, waviness and drift,
+  // so the whole tail reads as a thick flowing mass with depth.
+  //
+  // The dock continues the croup line: hair roots from the TOP of the buttocks
+  // (x ≈ -0.93) down the back of the dock. It is carried slightly away from
+  // the body (a gentle backward sweep).
+  const dockTop: Vec3 = [-0.925, 1.45, 0];
+  const dockBot: Vec3 = [-1.05, 1.31, 0];
+  const clumps = 20;
+  const perClump = 26; // ≈520 strands
 
-  for (let i = 0; i < strands; i++) {
-    const h1 = hash3(i, seed, 11);
-    const h2 = hash3(i, seed, 12);
-    const h3 = hash3(i, seed, 13);
-    // roots are spread along the dock, so hair leaves the body as a mass
-    const du = 0.08 + h3 * 0.92;
-    // start each strand a little inside the body: the rump hides the root,
-    // so the tail grows out of the croup instead of being cut off on it
-    const root: Vec3 = [
-      dockA[0] + (dockB[0] - dockA[0]) * du + 0.02,
-      dockA[1] + (dockB[1] - dockA[1]) * du + (h2 - 0.5) * 0.015,
-      0,
-    ];
-    const length = 0.58 + h1 * 0.40 - du * 0.12;
-    // a dense core with long outer strands that fall in a curtain
-    const core = i < 60;
-    const zoff = core ? (h2 - 0.5) * 0.025 : (h2 - 0.5) * 0.065;
-    const back = 0.05 + h3 * 0.1;
-    const width = core ? 0.06 + h1 * 0.035 : 0.03 + h1 * 0.03;
-    const pts: Vec3[] = [];
-    const widths: number[] = [];
-    const segments = 6;
-    for (let s = 0; s <= segments; s++) {
-      const v = s / segments;
-      // the dock drops close to the body before the hair fans out
-      const drop = v < 0.2 ? v / 0.2 : 1;
-      pts.push([
-        root[0] - back * v * (1 - 0.4 * v) - v * v * 0.03 + (h1 - 0.5) * 0.05 * v,
-        root[1] - length * v * (0.93 + 0.07 * (1 - v)),
-        root[2] + zoff * drop * v * 1.05,
-      ]);
-      // narrow at the dock, widest in the middle, tapering to the ends
-      widths.push(width * (0.6 + 0.75 * Math.sin(Math.PI * Math.min(1, v * 1.05))) * (1 - v * 0.22));
+  for (let c = 0; c < clumps; c++) {
+    const ch1 = hash3(c, seed, 21);
+    const ch2 = hash3(c, seed, 22);
+    const ch3 = hash3(c, seed, 23);
+    // where the clump leaves the dock: spread sideways (z) and in depth (x)
+    const czBase = (ch1 - 0.5) * 0.12;
+    const cxBase = (ch2 - 0.5) * 0.045;
+    // how far the clump drifts to its side as it falls, and its length
+    const czDrift = czBase * 1.5 + (ch3 - 0.5) * 0.05;
+    const clumpLen = 0.6 + ch3 * 0.34;
+    // each clump waves on its own phase and rate
+    const waveAmp = 0.012 + ch2 * 0.022;
+    const wavePh = ch1 * TAU;
+    const waveFreq = 2.0 + ch3 * 2.2;
+    const waveSign = c % 2 === 0 ? 1 : -1;
+
+    for (let i = 0; i < perClump; i++) {
+      const h1 = hash3(c * 97 + i, seed, 11);
+      const h2 = hash3(c * 97 + i, seed, 12);
+      const h3 = hash3(c * 97 + i, seed, 13);
+      // root along the dock, biased toward the top so the tail is fullest
+      // where it leaves the croup
+      const du = Math.pow(h3, 0.7);
+      const root: Vec3 = [
+        dockTop[0] + (dockBot[0] - dockTop[0]) * du + cxBase + (h1 - 0.5) * 0.014,
+        dockTop[1] + (dockBot[1] - dockTop[1]) * du + (h2 - 0.5) * 0.012,
+        czBase + (h1 - 0.5) * 0.022,
+      ];
+      const length = clumpLen * (0.78 + h2 * 0.44); // random length variation
+      const width = 0.019 + h1 * 0.028;
+      const pts: Vec3[] = [];
+      const widths: number[] = [];
+      const segments = 8;
+      for (let s = 0; s <= segments; s++) {
+        const v = s / segments;
+        // hang down, sweep back (carried away from the body), drift to the
+        // clump's side, and ripple with the clump's wave
+        const wave = Math.sin(wavePh + v * waveFreq * Math.PI) * waveAmp * v * waveSign;
+        const x = root[0] - (0.05 + 0.12 * v) * v - (h2 - 0.5) * 0.03 * v;
+        const y = root[1] - length * v * (0.94 + 0.06 * (1 - v));
+        const z = root[2] + czDrift * v + wave;
+        pts.push([x, y, z]);
+        // narrow at the dock, fullest in the upper-middle, wispy at the end
+        widths.push(width * (0.55 + 0.8 * Math.sin(Math.PI * Math.min(1, v * 1.08))) * (1 - v * 0.28));
+      }
+      addRibbon(b, pts, widths, "z");
+      addRibbon(b, pts, widths.map((w) => w * 0.8), "x");
     }
-    addRibbon(b, pts, widths, "z");
-    addRibbon(b, pts, widths.map((w) => w * 0.8), "x");
   }
 
   void joints;

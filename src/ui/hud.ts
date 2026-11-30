@@ -13,6 +13,8 @@ export interface HudCallbacks {
   onSpin: () => void;
   onCoat: (index: number) => void;
   onHide: (hidden: boolean) => void;
+  onStudio: () => void;
+  onPreset: (id: string) => void;
 }
 
 export interface Hud {
@@ -22,6 +24,8 @@ export interface Hud {
   setSound: (on: boolean) => void;
   setSpin: (on: boolean) => void;
   setCoat: (i: number) => void;
+  setStudio: (on: boolean) => void;
+  setPreset: (id: string) => void;
   element: HTMLElement;
 }
 
@@ -57,9 +61,11 @@ export function createHud(cb: HudCallbacks): Hud {
         <button class="pill" id="xray" type="button">X-ray</button>
         <button class="pill" id="sound" type="button">Sound</button>
         <button class="pill" id="spin" type="button">360°</button>
+        <button class="pill" id="studio" type="button">Studio</button>
       </div>
     </div>
     <div class="bottom">
+      <div class="presets" id="presets" hidden></div>
       <div class="coats">
         <span class="label">Coat</span>
         <div class="swatches" id="swatches"></div>
@@ -101,10 +107,29 @@ export function createHud(cb: HudCallbacks): Hud {
   const xrayBtn = hud.querySelector<HTMLButtonElement>("#xray")!;
   const soundBtn = hud.querySelector<HTMLButtonElement>("#sound")!;
   const spinBtn = hud.querySelector<HTMLButtonElement>("#spin")!;
+  const studioBtn = hud.querySelector<HTMLButtonElement>("#studio")!;
+  const presetBar = hud.querySelector<HTMLDivElement>("#presets")!;
+  const presetDefs = [
+    ["side", "Side"],
+    ["front34", "Front ¾"],
+    ["front", "Front"],
+    ["rear34", "Rear ¾"],
+    ["head", "Head"],
+    ["leg", "Leg"],
+  ] as const;
+  for (const [id, label] of presetDefs) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.dataset.preset = id;
+    b.addEventListener("click", () => cb.onPreset(id));
+    presetBar.appendChild(b);
+  }
 
   xrayBtn.addEventListener("click", () => cb.onXray());
   soundBtn.addEventListener("click", () => cb.onSound());
   spinBtn.addEventListener("click", () => cb.onSpin());
+  studioBtn.addEventListener("click", () => cb.onStudio());
 
   document.body.appendChild(hud);
 
@@ -127,6 +152,16 @@ export function createHud(cb: HudCallbacks): Hud {
     setSpin: (on) => spinBtn.classList.toggle("on", on),
     setCoat: (i) => {
       swatches.querySelectorAll(".swatch").forEach((el, k) => el.classList.toggle("active", k === i));
+    },
+    setStudio: (on) => {
+      studioBtn.classList.toggle("on", on);
+      presetBar.hidden = !on;
+      hud.classList.toggle("studio", on);
+    },
+    setPreset: (id) => {
+      presetBar.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.preset === id);
+      });
     },
   };
 }
