@@ -263,11 +263,11 @@ export function buildTail(joints: Joints, seed = 2): MeshData {
     const ch2 = hash3(c, seed, 22);
     const ch3 = hash3(c, seed, 23);
     // where the clump leaves the dock: spread sideways (z) and in depth (x)
-    const czBase = (ch1 - 0.5) * 0.075;
-    const cxBase = (ch2 - 0.5) * 0.04;
+    const czBase = (ch1 - 0.5) * 0.09;
+    const cxBase = (ch2 - 0.5) * 0.055;
     // how far the clump drifts to its side as it falls, and its length
     const czDrift = czBase * 1.2 + (ch3 - 0.5) * 0.03;
-    const clumpLen = 0.6 + ch3 * 0.34;
+    const clumpLen = 0.68 + ch3 * 0.32;
     // each clump waves on its own phase and rate
     const waveAmp = 0.008 + ch2 * 0.014;
     const wavePh = ch1 * TAU;
@@ -296,7 +296,7 @@ export function buildTail(joints: Joints, seed = 2): MeshData {
         // hang down, sweep back (carried away from the body), drift to the
         // clump's side, and ripple with the clump's wave
         const wave = Math.sin(wavePh + v * waveFreq * Math.PI) * waveAmp * v * waveSign;
-        const x = root[0] - (0.05 + 0.12 * v) * v - (h2 - 0.5) * 0.03 * v;
+        const x = root[0] - (0.03 + 0.075 * v) * v - (h2 - 0.5) * 0.035 * v;
         const y = root[1] - length * v * (0.94 + 0.06 * (1 - v));
         const z = root[2] + czDrift * v + wave;
         pts.push([x, y, z]);
