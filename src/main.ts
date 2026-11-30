@@ -15,6 +15,7 @@ import { COATS } from "./horse/coat";
 import { createHud, createLoading } from "./ui/hud";
 import { createSky, DAY } from "./world/sky";
 import { createGrass, createGround } from "./world/grass";
+import { Studio, STUDIO_PRESETS } from "./world/studio";
 import { StableAudio } from "./audio/sound";
 import { SkeletonView } from "./fx/skeleton";
 import { Dust } from "./fx/dust";
@@ -118,6 +119,8 @@ loading.meta("meshing from a signed distance field");
 
 let horse: Horse;
 let skeleton: SkeletonView;
+let studio: Studio | null = null;
+let studioMode = false;
 let dust: Dust;
 
 /* ------------------------------------------------------------------ *
@@ -157,6 +160,8 @@ const hud = createHud({
   onSpin: () => setSpin(!spinOn),
   onCoat: (i) => setCoat(i),
   onHide: () => {},
+  onStudio: () => setStudio(!studioMode),
+  onPreset: (id) => applyPreset(id),
 });
 
 function setGait(g: GaitName) {
@@ -200,6 +205,29 @@ function setSpin(on: boolean) {
   hud.setSpin(on);
 }
 
+function setStudio(on: boolean, presetId = "side") {
+  studioMode = on;
+  if (!studio) return;
+  studio.setVisible(on);
+  grass.mesh.visible = !on;
+  ground.visible = !on;
+  sky.visible = !on;
+  camera.fov = on ? 26 : 38;
+  camera.updateProjectionMatrix();
+  controls.minDistance = on ? 1.2 : 1.3;
+  controls.maxDistance = on ? 20 : 13;
+  if (on) applyPreset(presetId);
+  hud.setStudio(on);
+}
+
+function applyPreset(id: string) {
+  const p = STUDIO_PRESETS.find((s) => s.id === id) ?? STUDIO_PRESETS[0];
+  camera.position.set(...p.camera);
+  controls.target.set(...p.target);
+  controls.update();
+  hud.setPreset(id);
+}
+
 function setCoat(i: number) {
   coatIndex = i;
   horse?.setCoat(i);
@@ -222,6 +250,7 @@ addEventListener("keydown", (e) => {
   if (e.key === "h" || e.key === "H") hud.element.classList.toggle("hidden");
   if (e.key === "s" || e.key === "S") void toggleSound();
   if (e.key === "r" || e.key === "R") setSpin(!spinOn);
+  if (e.key === "t" || e.key === "T") setStudio(!studioMode);
 });
 
 // double click the horse rears up
@@ -251,6 +280,7 @@ function boot() {
   bodyMaterial = horse.body.material as THREE.MeshPhysicalMaterial;
   skeleton = new SkeletonView(horse.rig);
   scene.add(skeleton.group);
+  studio = new Studio(scene, [sun, hemi, fill, rim]);
   dust = new Dust();
   scene.add(dust.points);
   loading.meta(
@@ -265,6 +295,9 @@ function boot() {
   if (params.get("xray") === "1") setXray(true);
   if (params.get("coat")) setCoat(Number(params.get("coat")));
   if (params.get("nohud") === "1") hud.element.classList.add("hidden");
+  if (params.get("studio") === "1") setStudio(true, params.get("preset") ?? "side");
+  const presetParam = params.get("preset");
+  if (presetParam && !studioMode) applyPreset(presetParam);
 if (params.get("rear") === "1") {
   // hold the rear for a screenshot
   horse.triggerRear();

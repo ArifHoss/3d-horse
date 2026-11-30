@@ -128,8 +128,8 @@ const BODY_LOFT: AxisSection[] = [
   { x: 0.30, cy: 1.25, cz: 0, a: 0.200, b: 0.355, b2: 0.35, n: 2.45 }, // girth
   { x: 0.12, cy: 1.235, cz: 0, a: 0.226, b: 0.375, b2: 0.375, n: 2.35 }, // barrel (belly lowest)
   { x: -0.08, cy: 1.245, cz: 0, a: 0.230, b: 0.365, b2: 0.365, n: 2.35 }, // barrel / spring of rib
-  { x: -0.28, cy: 1.295, cz: 0, a: 0.206, b: 0.315, b2: 0.305, n: 2.45 }, // flank (belly rising)
-  { x: -0.46, cy: 1.335, cz: 0, a: 0.190, b: 0.285, b2: 0.265, n: 2.5 }, // loin
+  { x: -0.28, cy: 1.285, cz: 0, a: 0.224, b: 0.325, b2: 0.315, n: 2.45 }, // flank (belly rising)
+  { x: -0.46, cy: 1.325, cz: 0, a: 0.206, b: 0.295, b2: 0.275, n: 2.5 }, // loin
   { x: -0.62, cy: 1.355, cz: 0, a: 0.176, b: 0.275, b2: 0.215, n: 2.6 }, // croup
   { x: -0.76, cy: 1.36, cz: 0, a: 0.160, b: 0.235, b2: 0.20, n: 2.7 }, // buttock
   { x: -0.88, cy: 1.355, cz: 0, a: 0.128, b: 0.17, b2: 0.165, n: 2.75 }, // point of buttock
@@ -345,10 +345,13 @@ function legPrims(side: number, front: boolean): Prim[] {
     ];
   }
   return [
+    // flank: bridges the barrel's narrowing rib cage into the thigh, so the
+    // side of the body has no gap where the two masses meet
+    ellipsoid([-0.33, 1.16, z * 0.93], [0.14, 0.175, 0.085], [0, 0, 0.15], 0.1),
     // ---- the hindquarter, built as distinct muscles instead of one ball ----
     // upper thigh / gluteal mass: fills hip to stifle. Centre sits LOW so the
     // croup plane comes from the body loft above it, not from this dome.
-    ellipsoid([-0.565, 1.12, z * 0.78], [0.225, 0.265, 0.135], [0, 0, 0.12], 0.2),
+    ellipsoid([-0.565, 1.12, z * 0.78], [0.225, 0.265, 0.135], [0, 0, 0.12], 0.04),
     // point of buttock (tuber ischii): a rounded rear prominence, crisp blend
     ellipsoid([-0.895, 1.255, z * 0.62], [0.082, 0.1, 0.082], [0, 0, 0.2], 0.06),
     // hamstring: runs from the point of buttock down the back of the thigh to
