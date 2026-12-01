@@ -15,6 +15,13 @@ export interface MeshData {
   indices: Uint32Array;
   /** SDF-based ambient occlusion, 0 (occluded) .. 1 (open) */
   ao: Float32Array;
+  /**
+   * How concave the surface is here, 0 (flat or convex) .. 1 (a crease), from
+   * the discrete mean curvature of the mesh. This is what lets a shoulder
+   * groove, a flank hollow or the seam under the jaw read: the geometry has
+   * them, but at 6 cm blends the ambient occlusion alone does not.
+   */
+  curv: Float32Array;
   vertexCount: number;
   triangleCount: number;
   bounds: { min: [number, number, number]; max: [number, number, number] };
@@ -243,12 +250,39 @@ export function surfaceNets(
     }
   }
 
+  // --- discrete curvature, for crease shading --------------------------
+  // For each vertex: how far its neighbours' centroid sits ABOVE the tangent
+  // plane. Concave (a crease, a hollow) gives a negative offset along the
+  // normal, convex a positive one.
+  const curv = new Float32Array(vertexCount);
+  {
+    const dx = new Float32Array(vertexCount * 3);
+    const cnt = new Uint32Array(vertexCount);
+    for (let t = 0; t < tris.length; t += 3) {
+      const a = tris[t], b = tris[t + 1], c = tris[t + 2];
+      for (const [v, p, q] of [[a, b, c], [b, c, a], [c, a, b]] as const) {
+        dx[v * 3] += (pos[p * 3] + pos[q * 3]) * 0.5 - pos[v * 3];
+        dx[v * 3 + 1] += (pos[p * 3 + 1] + pos[q * 3 + 1]) * 0.5 - pos[v * 3 + 1];
+        dx[v * 3 + 2] += (pos[p * 3 + 2] + pos[q * 3 + 2]) * 0.5 - pos[v * 3 + 2];
+        cnt[v] += 1;
+      }
+    }
+    for (let v = 0; v < vertexCount; v++) {
+      const n = cnt[v] || 1;
+      const ox = dx[v * 3] / n, oy = dx[v * 3 + 1] / n, oz = dx[v * 3 + 2] / n;
+      const along = ox * normals[v * 3] + oy * normals[v * 3 + 1] + oz * normals[v * 3 + 2];
+      // signed: negative in a crease, positive over a ridge
+      curv[v] = Math.min(1, Math.max(-1, -along / 0.005));
+    }
+  }
+
   progress(1, "done");
   return {
     positions: new Float32Array(pos),
     normals,
     indices,
     ao,
+    curv,
     vertexCount,
     triangleCount: tris.length / 3,
     bounds: { min, max },

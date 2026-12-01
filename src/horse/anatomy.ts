@@ -152,6 +152,20 @@ function trunkPrims(): Prim[] {
   // gluteal masses. Shallow and wide, so it shades the split instead of
   // cutting a canyon into the back.
   out.push(subtract(capsule([-0.50, 1.640, 0], [-0.84, 1.545, 0], 0.010, 0.06), 0.045));
+  // ---- form the loft is too coarse to hold on its own ----
+  // These are SWELLS, not ornaments: each sits mostly inside the trunk and
+  // raises the skin by about a centimetre across a wide area, blended at
+  // 0.11–0.13. At that blend they cannot cross the surface and come back, and
+  // they are what gives the shoulder blade, the rib spring and the flank their
+  // read.
+  for (const s of SIDES) {
+    // scapula: a flat plate sloping down and forward behind the shoulder
+    out.push(ellipsoid([0.56, 1.36, 0.120 * s], [0.200, 0.170, 0.032], [0, 0, -0.80], 0.16));
+    // ribs three: shallow springing bands along the barrel
+    out.push(ellipsoid([0.34, 1.22, 0.184 * s], [0.055, 0.150, 0.034], [0, 0, 0], 0.12));
+    out.push(ellipsoid([0.22, 1.20, 0.190 * s], [0.055, 0.155, 0.034], [0, 0, 0], 0.12));
+    out.push(ellipsoid([0.10, 1.20, 0.190 * s], [0.055, 0.150, 0.034], [0, 0, 0], 0.12));
+  }
   // pectorals: the two slabs between and in front of the forelegs. They fill
   // the floor of the chest and give the girth its depth from the front.
   for (const s of SIDES) {

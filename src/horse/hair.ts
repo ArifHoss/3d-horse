@@ -85,6 +85,7 @@ function toMeshData(b: RibbonBuilder): MeshData {
     normals,
     indices: new Uint32Array(b.indices),
     ao: new Float32Array(b.ao),
+    curv: new Float32Array(b.count),
     vertexCount: b.count,
     triangleCount: b.indices.length / 3,
     bounds: { min: [0, 0, 0], max: [0, 0, 0] },

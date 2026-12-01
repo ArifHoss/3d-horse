@@ -239,9 +239,16 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
       }
     }
 
-    // ambient occlusion from the SDF darkens creases
+    // ambient occlusion from the SDF darkens creases; the discrete curvature
+    // term darkens the hollows the 6 cm blends leave too shallow for AO alone
+    // — the shoulder groove, the flank, the seam under the jaw
     const ao = mesh.ao[v];
-    const shade = 0.34 + 0.66 * ao;
+    const c = mesh.curv[v];
+    const crease = c > 0 ? c : 0;
+    const ridge = c < 0 ? -c : 0;
+    // creases darken, ridges catch a little light: that pair is what makes a
+    // shoulder blade, a rib spring or a haunch read as form rather than hue
+    const shade = (0.34 + 0.66 * ao) * (1 - 0.5 * crease) * (1 + 0.10 * ridge);
     r *= shade; g *= shade; b *= shade;
 
     out[v * 3] = r;
