@@ -250,8 +250,8 @@ export function faceCoords(x: number, y: number): [number, number] {
 }
 
 export function nostrilCentre(side: number): Vec3 {
-  const p = facePoint(0.505, -0.016);
-  return [p[0], p[1], 0.038 * side];
+  const p = facePoint(0.500, -0.018);
+  return [p[0], p[1], 0.046 * side];
 }
 
 /**
@@ -279,8 +279,8 @@ function headPrims(): Prim[] {
   const face: Array<[number, number, number, number, number, number]> = [
     [0.010, 0.006, 0.100, 0.098, 0.076, 0.030], // crown, between the ears
     [0.120, 0.010, 0.110, 0.100, 0.088, 0.030], // forehead
-    [0.225, 0.000, 0.104, 0.088, 0.086, 0.026], // eyes, widest of the skull
-    [0.330, 0.002, 0.098, 0.074, 0.070, 0.022], // below the eye
+    [0.225, 0.000, 0.104, 0.090, 0.092, 0.026], // eyes, widest of the skull
+    [0.330, 0.002, 0.098, 0.076, 0.076, 0.022], // below the eye
     [0.420, 0.002, 0.090, 0.063, 0.058, 0.020], // nasal bone
     [0.500, -0.002, 0.080, 0.056, 0.050, 0.018], // nose bridge
     [0.552, -0.010, 0.070, 0.052, 0.046, 0.016], // muzzle root
@@ -314,24 +314,55 @@ function headPrims(): Prim[] {
     out.push(cone(fp(0.095, -0.140, 0.056 * s), fp(0.495, -0.050, 0.028 * s), 0.050, 0.023, 0.030));
     // ---- facial crest: the bony ridge running forward below the eye
     out.push(cone(fp(0.255, -0.030, 0.058 * s), fp(0.400, -0.014, 0.044 * s), 0.013, 0.008, 0.014));
-    // ---- nostrils: the round base of a comma, inside a raised ala, opening
-    // forward and out, with the slit curling up toward the nasal bone
-    const n = nostrilCentre(s);
-    out.push(ellipsoid([n[0] - 0.004, n[1] + 0.004, n[2] * 1.02], [0.030, 0.044, 0.024], [0, 0.30 * s, RZ], 0.018));
-    out.push(subtract(ellipsoid([n[0] + 0.006, n[1] - 0.002, n[2] + 0.002 * s], [0.017, 0.021, 0.021], [0, 0.4 * s, RZ], 0.010), 0.014));
-    out.push(subtract(ellipsoid([n[0] - 0.008, n[1] + 0.030, n[2] - 0.002 * s], [0.009, 0.024, 0.013], [0, 0.4 * s, RZ + 0.40], 0.008), 0.012));
-    // ---- mouth line: a carved seam back along the side of the muzzle
-    out.push(subtract(capsule(fp(0.560, -0.018, 0.024 * s), fp(0.455, -0.014, 0.040 * s), 0.005, 0.016), 0.018));
+    // ---- nostrils ------------------------------------------------------
+    // A horse's nostril is a COMMA: a round opening at the bottom-front
+    // curling back and up toward the nasal bone, set inside a raised ala (the
+    // wing of the nose) that flares outward and down. The old one was a round
+    // hole punched into a box.
+    const nc = nostrilCentre(s);
+    const nAng = 0.42 * s; // splay outward
+    // ala: the raised fold, wrapped around the outside and below the opening
+    out.push(ellipsoid([nc[0] - 0.004, nc[1] - 0.004, nc[2] + 0.006 * s],
+      [0.034, 0.044, 0.026], [0, nAng, RZ], 0.016));
+    // the round part of the comma, opening forward
+    out.push(subtract(ellipsoid([nc[0] + 0.008, nc[1] - 0.008, nc[2] + 0.001 * s],
+      [0.022, 0.026, 0.021], [0, nAng, RZ], 0.010), 0.012));
+    // the tail of the comma, curling up and back along the nasal bone
+    out.push(subtract(capsule(
+      [nc[0] + 0.002, nc[1] - 0.002, nc[2] * 0.92],
+      fp(0.462, 0.030, (Math.abs(nc[2]) - 0.010) * s), 0.0085, 0.010), 0.012));
+    // and a deeper pocket behind the opening, so the nostril has depth instead
+    // of being a dent in the skin
+    out.push(subtract(ellipsoid([nc[0] - 0.014, nc[1] - 0.006, nc[2] + 0.002 * s],
+      [0.015, 0.016, 0.013], [0, nAng, RZ], 0.014), 0.014));
+    // ---- mouth line: a carved seam from the corner forward to the lips ----
+    out.push(subtract(capsule(fp(0.470, -0.030, 0.040 * s), fp(0.552, -0.020, 0.026 * s), 0.0045, 0.012), 0.014));
   }
 
   // ---- underside of the jaw: fill between the two mandibles ----
   out.push(cone(fp(0.400, -0.044, 0), fp(0.545, -0.024, 0), 0.048, 0.036, 0.028));
 
-  // ---- muzzle: a squared box, not a sphere, with lips and a chin ----
-  out.push(box(fp(0.552, -0.004), [0.050, 0.046, 0.046], [0, 0, RZ], 0.018));
-  out.push(ellipsoid(fp(0.566, 0.010), [0.036, 0.030, 0.042], [0, 0, RZ], 0.016)); // upper lip
-  out.push(ellipsoid(fp(0.574, -0.038), [0.032, 0.026, 0.036], [0, 0, RZ], 0.015)); // lower lip
-  out.push(ellipsoid(fp(0.532, -0.074), [0.030, 0.026, 0.030], [0, 0, RZ], 0.014)); // chin
+  // ---- muzzle ---------------------------------------------------------
+  // Not a box: the bone narrows behind the lips, so the profile is a soft
+  // hourglass, and the front squares off only at the lips themselves.
+  const muzzle: Array<[number, number, number, number, number, number]> = [
+    [0.450, -0.004, 0.056, 0.053, 0.056, 0.020], // behind the nostrils
+    [0.505, -0.010, 0.050, 0.050, 0.058, 0.018],
+    [0.550, -0.016, 0.040, 0.046, 0.056, 0.015], // the lip block
+  ];
+  for (const [along, up, rx, ry, rz, k] of muzzle) {
+    out.push(ellipsoid(fp(along, up), [rx, ry, rz], [0, 0, RZ], k));
+  }
+  // upper lip: two lobes with a shallow philtrum cleft between them
+  for (const s of SIDES) {
+    out.push(ellipsoid(fp(0.562, -0.006, 0.020 * s), [0.028, 0.024, 0.034], [0, 0, RZ], 0.014));
+  }
+  out.push(subtract(capsule(fp(0.586, -0.006), fp(0.548, -0.012), 0.004, 0.009), 0.012));
+  // lower lip: one rounded pad, set back under the upper lip
+  out.push(ellipsoid(fp(0.556, -0.040), [0.030, 0.022, 0.044], [0, 0, RZ], 0.014));
+  // chin, with the chin groove between it and the lower lip
+  out.push(ellipsoid(fp(0.508, -0.076), [0.030, 0.024, 0.040], [0, 0, RZ], 0.014));
+  out.push(subtract(capsule(fp(0.544, -0.058), fp(0.498, -0.060), 0.006, 0.009), 0.016));
 
   // ---- throatlatch: the hollow where the jaw separates from the neck ----
   out.push(subtract(ellipsoid(fp(0.030, -0.190), [0.055, 0.085, 0.100], [0, 0, 0.3], 0.04), 0.042));
@@ -351,7 +382,7 @@ function headPrims(): Prim[] {
     out.push(ellipsoid(at(2), [0.017, 0.038, 0.030], euler, 0.014));
     out.push(ellipsoid(at(2.6), [0.011, 0.026, 0.018], euler, 0.011));
     // scoop the forward face into a shallow cup, well inside the leaf's width
-    out.push(subtract(ellipsoid([at(1)[0] + 0.012, at(1)[1], at(1)[2] - 0.002 * s], [0.014, 0.070, 0.020], euler, 0.012), 0.014));
+    out.push(subtract(ellipsoid([at(1)[0] + 0.009, at(1)[1], at(1)[2] - 0.002 * s], [0.008, 0.054, 0.015], euler, 0.012), 0.014));
   }
 
   return out;

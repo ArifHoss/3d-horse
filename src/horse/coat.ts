@@ -212,7 +212,11 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
     }
 
     // the nose itself stays dark under a blaze, as it does on a real bay
-    const noseTip = smoothstep(0.46, 0.53, along) * smoothstep(0.085, 0.045, Math.abs(up + 0.010)) * 0.92;
+    const noseTip =
+      smoothstep(0.44, 0.50, along) *
+      smoothstep(0.080, 0.055, Math.abs(up + 0.010)) *
+      smoothstep(0.062, 0.034, Math.abs(z)) *
+      0.92;
     if (noseTip > 0.001) {
       r += (muzzle.r - r) * noseTip;
       g += (muzzle.g - g) * noseTip;
