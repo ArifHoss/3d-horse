@@ -128,14 +128,14 @@ const BODY_LOFT: AxisSection[] = [
   // continuous, and any separate ridge primitive breaks it into steps.
   { x: 0.86, cy: 1.300, cz: 0, a: 0.062, b: 0.140, b2: 0.140, n: 2.2 }, // breast point
   { x: 0.79, cy: 1.295, cz: 0, a: 0.120, b: 0.240, b2: 0.250, n: 2.3 }, // breast
-  { x: 0.69, cy: 1.290, cz: 0, a: 0.164, b: 0.330, b2: 0.335, n: 2.4 }, // chest / girth front
-  { x: 0.55, cy: 1.285, cz: 0, a: 0.190, b: 0.355, b2: 0.365, n: 2.4 }, // girth
-  { x: 0.40, cy: 1.280, cz: 0, a: 0.206, b: 0.372, b2: 0.378, n: 2.35 }, // rib cage
-  { x: 0.22, cy: 1.278, cz: 0, a: 0.216, b: 0.380, b2: 0.385, n: 2.3 }, // barrel, deepest
-  { x: 0.04, cy: 1.282, cz: 0, a: 0.218, b: 0.374, b2: 0.382, n: 2.3 }, // barrel
-  { x: -0.14, cy: 1.292, cz: 0, a: 0.213, b: 0.360, b2: 0.366, n: 2.35 }, // last rib
-  { x: -0.30, cy: 1.312, cz: 0, a: 0.203, b: 0.345, b2: 0.340, n: 2.45 }, // flank
-  { x: -0.44, cy: 1.340, cz: 0, a: 0.192, b: 0.330, b2: 0.300, n: 2.5 }, // loin
+  { x: 0.69, cy: 1.290, cz: 0, a: 0.164, b: 0.330, b2: 0.300, n: 2.4 }, // chest / girth front
+  { x: 0.55, cy: 1.285, cz: 0, a: 0.190, b: 0.355, b2: 0.320, n: 2.4 }, // girth
+  { x: 0.40, cy: 1.280, cz: 0, a: 0.206, b: 0.372, b2: 0.330, n: 2.35 }, // rib cage
+  { x: 0.22, cy: 1.278, cz: 0, a: 0.216, b: 0.352, b2: 0.322, n: 2.3 }, // barrel, deepest
+  { x: 0.04, cy: 1.282, cz: 0, a: 0.218, b: 0.330, b2: 0.318, n: 2.3 }, // barrel, back dips here
+  { x: -0.14, cy: 1.292, cz: 0, a: 0.213, b: 0.335, b2: 0.310, n: 2.35 }, // last rib
+  { x: -0.30, cy: 1.312, cz: 0, a: 0.203, b: 0.342, b2: 0.300, n: 2.45 }, // flank
+  { x: -0.44, cy: 1.340, cz: 0, a: 0.192, b: 0.335, b2: 0.300, n: 2.5 }, // loin
   { x: -0.56, cy: 1.360, cz: 0, a: 0.184, b: 0.318, b2: 0.278, n: 2.55 }, // croup, highest
   { x: -0.68, cy: 1.345, cz: 0, a: 0.170, b: 0.300, b2: 0.272, n: 2.6 }, // hip
   { x: -0.80, cy: 1.310, cz: 0, a: 0.140, b: 0.270, b2: 0.262, n: 2.6 }, // buttock
@@ -167,48 +167,47 @@ function trunkPrims(): Prim[] {
  * Neck and head
  * ------------------------------------------------------------------ */
 
-const NECK_ANGLE = 0.78;
+const NECK_ANGLE = 0.62;
 const NECK: Section[] = [
-  // Measured off the reference: the crest runs 0.40H (0.65 m) at 45° from the
-  // withers to the poll, and the neck is THIN — 0.46 m deep where it leaves the
-  // shoulder, 0.27 m at mid, 0.19 m under the ears. The old neck was 0.48H at
-  // 32° and 22% too deep, which is what made it read as a slab rather than as
-  // a neck.
-  sec(0.26, 1.660, 1.200, 0.155, NECK_ANGLE),
-  sec(0.38, 1.760, 1.395, 0.145, NECK_ANGLE),
-  sec(0.50, 1.855, 1.560, 0.132, NECK_ANGLE),
-  sec(0.60, 1.935, 1.685, 0.116, NECK_ANGLE),
-  sec(0.68, 1.995, 1.775, 0.100, NECK_ANGLE),
-  sec(0.74, 2.045, 1.855, 0.086, NECK_ANGLE),
+  // The demo horse stretches its neck forward rather than carrying the head
+  // high: the crest runs 0.62 m at about 24° from the withers to the poll, and
+  // the muzzle ends at 0.87H. Ours sat at 1.02H with the neck at 38°, which
+  // reads as a giraffe next to it.
+  sec(0.26, 1.660, 1.180, 0.162, NECK_ANGLE),
+  sec(0.40, 1.745, 1.310, 0.152, NECK_ANGLE),
+  sec(0.54, 1.818, 1.470, 0.140, NECK_ANGLE),
+  sec(0.67, 1.878, 1.600, 0.124, NECK_ANGLE),
+  sec(0.78, 1.915, 1.720, 0.106, NECK_ANGLE),
+  sec(0.86, 1.940, 1.800, 0.092, NECK_ANGLE),
 ];
 
 /** The crest line the mane roots on, from the withers to the poll. */
-export const NECK_CREST = { x0: 0.27, y0: 1.660, x1: 0.745, y1: 2.045 };
+export const NECK_CREST = { x0: 0.27, y0: 1.650, x1: 0.855, y1: 1.930 };
 
 function neckPrims(): Prim[] {
   const out = loft(NECK, 4, 0.13, 0.05);
   // crest: the arched topline, heaviest over the nuchal ligament
-  out.push(capsule([0.27, 1.640, 0], [0.50, 1.790, 0], 0.048, 0.045));
-  out.push(capsule([0.50, 1.790, 0], [0.62, 1.900, 0], 0.038, 0.04));
-  out.push(capsule([0.62, 1.900, 0], [0.745, 2.000, 0], 0.030, 0.035));
+  out.push(capsule([0.27, 1.635, 0], [0.50, 1.780, 0], 0.050, 0.045));
+  out.push(capsule([0.50, 1.780, 0], [0.68, 1.875, 0], 0.040, 0.04));
+  out.push(capsule([0.68, 1.875, 0], [0.855, 1.930, 0], 0.032, 0.035));
   // tie-in into the shoulder
   out.push(ellipsoid([0.34, 1.46, 0], [0.175, 0.200, 0.150], [0, 0, 0.45], 0.075));
   // throat: the fill under the neck where it meets the chest
   out.push(ellipsoid([0.52, 1.39, 0], [0.200, 0.165, 0.130], [0, 0, 0.55], 0.085));
   for (const s of SIDES) {
     // brachiocephalicus: the long muscle down the lower side of the neck
-    out.push(capsule([0.40, 1.45, 0.090 * s], [0.66, 1.76, 0.070 * s], 0.042, 0.03));
-    out.push(subtract(capsule([0.63, 1.66, 0.104 * s], [0.40, 1.38, 0.112 * s], 0.010, 0.03), 0.028));
+    out.push(capsule([0.40, 1.45, 0.092 * s], [0.74, 1.74, 0.074 * s], 0.044, 0.03));
+    out.push(subtract(capsule([0.70, 1.64, 0.106 * s], [0.40, 1.38, 0.114 * s], 0.010, 0.03), 0.028));
   }
   return out;
 }
 
 /** The face axis: from the poll, 47° below horizontal. */
-export const FACE_ANGLE = -0.8203;
+export const FACE_ANGLE = -0.8727;
 /** Design lengths below are in "head units" of this scale. */
-const HEAD_LEN = 0.86;
+const HEAD_LEN = 0.97;
 const FACE_DIR: Vec3 = [Math.cos(FACE_ANGLE), Math.sin(FACE_ANGLE), 0];
-export const POLL: Vec3 = [0.745, 2.050, 0];
+export const POLL: Vec3 = [0.865, 1.935, 0];
 /** A point `along` the face axis, `up` perpendicular to it. */
 export function facePoint(along: number, up: number, z = 0): Vec3 {
   const nx = -Math.sin(FACE_ANGLE);
@@ -473,14 +472,14 @@ export function joints(): Joints {
     spine: [-0.05, 1.30, 0],
     chest: [0.36, 1.28, 0],
     neck1: [0.34, 1.47, 0],
-    neck2: [0.55, 1.72, 0],
+    neck2: [0.58, 1.70, 0],
     head: POLL,
     muzzle: facePoint(0.60, 0),
     tail1: [-0.90, 1.47, 0],
     tail2: [-0.98, 1.25, 0],
     tail3: [-1.01, 0.98, 0],
-    earL: [0.760, 2.120, -0.055],
-    earR: [0.760, 2.120, 0.055],
+    earL: [0.880, 2.010, -0.055],
+    earR: [0.880, 2.010, 0.055],
   };
 }
 

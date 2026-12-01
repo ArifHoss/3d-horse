@@ -139,7 +139,7 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
   const b: RibbonBuilder = { positions: [], indices: [], count: 0 };
   // a dense mane: many strands, layered, sheeting to the off side so it reads
   // as a falling curtain of hair rather than a row of spikes on the ridge.
-  const strands = 360;
+  const strands = 430;
 
   for (let i = 0; i < strands; i++) {
     const u = i / (strands - 1);
@@ -153,8 +153,8 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
     // without ever going bald. Anything longer turns into a curtain over the
     // shoulder.
     const endFade = 0.55 + 0.45 * Math.min(1, Math.sin(clamp(u, 0, 1) * Math.PI) * 1.6);
-    const length = (0.055 + h2 * h2 * 0.20) * endFade + 0.02;
-    const width = 0.007 + h1 * 0.009;
+    const length = (0.035 + h2 * h2 * 0.115) * endFade + 0.015;
+    const width = 0.008 + h1 * 0.008;
     // The mane lies on the off (right, +z) side of the crest in CLUMPS: a
     // low-frequency wave along the crest gives neighbouring strands a shared
     // drape, so the hair falls in locks instead of an even curtain. A few
@@ -261,7 +261,7 @@ export function buildTail(joints: Joints, seed = 2): MeshData {
   // the body (a gentle backward sweep).
   const dockTop: Vec3 = [-0.915, 1.44, 0];
   const dockBot: Vec3 = [-1.02, 1.30, 0];
-  const clumps = 30;
+  const clumps = 26;
   const perClump = 26; // ≈780 strands
 
   for (let c = 0; c < clumps; c++) {
@@ -272,8 +272,8 @@ export function buildTail(joints: Joints, seed = 2): MeshData {
     // roots on an OVAL around the dock: a tail is as deep as it is wide where
     // it leaves the body, and a narrow band is what made it read as a paddle
     const ang = ch1 * TAU;
-    const czBase = Math.sin(ang) * 0.075;
-    const cxBase = Math.cos(ang) * 0.070;
+    const czBase = Math.sin(ang) * 0.065;
+    const cxBase = Math.cos(ang) * 0.055;
     // how far the clump drifts to its side as it falls, and its length
     const czDrift = czBase * 1.2 + (ch3 - 0.5) * 0.03;
     const clumpLen = 0.58 + ch3 * 0.34;
@@ -298,7 +298,7 @@ export function buildTail(joints: Joints, seed = 2): MeshData {
       // a wide spread of lengths per strand: a hem of equal lengths is what
       // made the tail read as a blade
       const length = clumpLen * (0.52 + h2 * 0.72);
-      const width = 0.013 + h1 * 0.016;
+      const width = 0.020 + h1 * 0.022;
       const pts: Vec3[] = [];
       const widths: number[] = [];
       const segments = 8;
