@@ -17,6 +17,9 @@ type Sdf = (x: number, y: number, z: number) => number;
 interface RibbonBuilder {
   positions: number[];
   normals: number[];
+  /** baked occlusion: dark at the root, open at the tip — the gradient that
+   * stops a mane reading as one flat patch at a distance */
+  ao: number[];
   indices: number[];
   count: number;
 }
@@ -49,6 +52,7 @@ function norm(a: Vec3): Vec3 {
  * normal at its root so it shades with the neck it is lying on.
  */
 function addCard(b: RibbonBuilder, pts: Vec3[], widths: number[], normal: Vec3) {
+  const n = pts.length;
   const base = b.count;
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i];
@@ -62,8 +66,9 @@ function addCard(b: RibbonBuilder, pts: Vec3[], widths: number[], normal: Vec3) 
     const w = widths[i] * 0.5;
     b.positions.push(p[0] - t[0] * w, p[1] - t[1] * w, p[2] - t[2] * w);
     b.positions.push(p[0] + t[0] * w, p[1] + t[1] * w, p[2] + t[2] * w);
-    // a little fan so the card is not perfectly flat
     b.normals.push(normal[0], normal[1], normal[2], normal[0], normal[1], normal[2]);
+    const shade = 0.45 + 0.55 * (i / Math.max(1, n - 1));
+    b.ao.push(shade, shade);
     b.count += 2;
   }
   for (let i = 0; i < pts.length - 1; i++) {
@@ -79,7 +84,7 @@ function toMeshData(b: RibbonBuilder): MeshData {
     positions,
     normals,
     indices: new Uint32Array(b.indices),
-    ao: new Float32Array(b.count).fill(1),
+    ao: new Float32Array(b.ao),
     vertexCount: b.count,
     triangleCount: b.indices.length / 3,
     bounds: { min: [0, 0, 0], max: [0, 0, 0] },
@@ -137,10 +142,10 @@ function crestPoint(sdf: Sdf, t: number): Vec3 {
 
 export function buildMane(joints: Joints, seed = 1): MeshData {
   const sdf = buildSdf();
-  const b: RibbonBuilder = { positions: [], normals: [], indices: [], count: 0 };
+  const b: RibbonBuilder = { positions: [], normals: [], ao: [], indices: [], count: 0 };
   // a dense mane: many strands, layered, sheeting to the off side so it reads
   // as a falling curtain of hair rather than a row of spikes on the ridge.
-  const strands = 950;
+  const strands = 1150;
 
   for (let i = 0; i < strands; i++) {
     const u = i / (strands - 1);
@@ -154,7 +159,9 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
     // without ever going bald. Anything longer turns into a curtain over the
     // shoulder.
     const endFade = 0.55 + 0.45 * Math.min(1, Math.sin(clamp(u, 0, 1) * Math.PI) * 1.6);
-    const length = (0.075 + h2 * h2 * 0.15) * endFade + 0.02;
+    // long locks and short ones side by side: an even length is what makes
+    // the hem a straight line at any distance
+    const length = (0.045 + h2 * h2 * h2 * 0.24) * endFade + 0.02;
     const width = 0.010 + h1 * 0.010;
     // The mane lies on the off (right, +z) side of the crest in CLUMPS: a
     // low-frequency wave along the crest gives neighbouring strands a shared
@@ -165,13 +172,14 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
     // a slow mask that leaves partings: without them every strand fills the
     // gap and the mane reads as one painted wedge at a distance
     const parting = Math.sin(u * TAU * 4.3 + 1.1) * 0.5 + 0.5;
-    if (parting > 0.985) continue;
+    if (parting > 0.945) continue;
     // a second, slower wave so locks sit at slightly different lengths
     const lockLen = 0.82 + 0.18 * (Math.sin(u * TAU * 3.3 + h2 * 1.7) * 0.5 + 0.5);
     // the TOTAL sideways drift of the strand, spread over the fall — a constant
     // per-segment drift accumulates into a horizontal spike
     const drift = (0.012 + clump * 0.018 + h1 * 0.008) * side;
-    const layer = 0.003 + clump * 0.005 + h1 * 0.003 + parting * 0.006;
+    // stand the locks off the neck so the mane has depth and self-shadow
+    const layer = 0.006 + clump * 0.010 + h1 * 0.006 + parting * 0.012;
     // the neck leans forward as it rises, so a strand hanging under gravity
     // does not follow a vertical line in x
     const lean = (root[0] - 0.31) * 0.10;
@@ -250,7 +258,7 @@ function anchoredZ(pts: Vec3[], v: number): number {
 }
 
 export function buildTail(joints: Joints, seed = 2): MeshData {
-  const b: RibbonBuilder = { positions: [], normals: [], indices: [], count: 0 };
+  const b: RibbonBuilder = { positions: [], normals: [], ao: [], indices: [], count: 0 };
   // A tail is a MASS: it leaves the dock as thick as the dock is, holds its
   // width most of the way down, and only then breaks into wisps. Built as a
   // few hundred narrow cards it read as a brush; the volume has to come from
