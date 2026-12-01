@@ -196,7 +196,7 @@ function neckPrims(): Prim[] {
   out.push(ellipsoid([0.52, 1.39, 0], [0.200, 0.165, 0.130], [0, 0, 0.55], 0.085));
   for (const s of SIDES) {
     // brachiocephalicus: the long muscle down the lower side of the neck
-    out.push(capsule([0.40, 1.45, 0.092 * s], [0.74, 1.74, 0.074 * s], 0.044, 0.03));
+    out.push(capsule([0.42, 1.47, 0.088 * s], [0.74, 1.74, 0.072 * s], 0.038, 0.035));
     out.push(subtract(capsule([0.70, 1.64, 0.106 * s], [0.40, 1.38, 0.114 * s], 0.010, 0.03), 0.028));
   }
   return out;
@@ -276,21 +276,30 @@ function headPrims(): Prim[] {
   }
 
   for (const s of SIDES) {
-    // ---- jowl: the round flat masseter that makes the head as wide as it is
-    // deep at the cheek, and whose lower edge is the jawline seen in profile
-    out.push(ellipsoid(fp(0.145, -0.050, 0.074 * s), [0.115, 0.128, 0.050], [0, 0, RZ], 0.026));
-    // ---- cheekbone (zygomatic arch): the ridge from under the eye back to
-    // the ear, and the reason the cheek has a lit upper edge
-    out.push(capsule(fp(0.105, 0.002, 0.082 * s), fp(0.255, -0.026, 0.070 * s), 0.016, 0.020));
+    // ---- jowl (masseter). On a horse this is the WIDEST part of the head and
+    // it hangs BELOW the jawline — that lower lobe is the curve you read in
+    // profile. The old one sat forward and high inside the skull, which left
+    // the head a smooth wedge with no cheek at all.
+    out.push(ellipsoid(fp(0.115, -0.072, 0.072 * s), [0.120, 0.120, 0.058], [0, 0, RZ], 0.030));
+    out.push(ellipsoid(fp(0.070, -0.148, 0.050 * s), [0.078, 0.066, 0.044], [0, 0, RZ + 0.22], 0.034));
+    // ---- cheek groove: the seam between the cheekbone above and the jowl
+    // below. Without this carve the two masses read as one smooth wedge; this
+    // is the line that gives the head a cheek.
+    out.push(subtract(capsule(fp(0.080, -0.018, 0.088 * s), fp(0.250, -0.060, 0.066 * s), 0.011, 0.030), 0.030));
+    // ---- cheekbone (zygomatic arch): the ridge above that groove, running
+    // from under the eye back to the ear, proud enough to catch light along its
+    // top edge from the front three-quarter
+    out.push(capsule(fp(0.085, 0.014, 0.092 * s), fp(0.255, -0.010, 0.078 * s), 0.019, 0.022));
     // ---- brow: the bony arch over the eye, forward of the socket
     out.push(capsule(fp(0.130, 0.052, 0.048 * s), fp(0.205, 0.046, 0.076 * s), 0.020, 0.020));
     // ---- eye socket: a shallow recess so the eyeball sits IN the skull
     const eye = eyeCentre(s);
     out.push(subtract(ellipsoid([eye[0], eye[1] + 0.002, eye[2] * 0.97], [0.038, 0.042, 0.038], [0, 0, RZ], 0.02), 0.016));
-    // ---- mandible: the heavy jaw line from the throat angle to the chin
-    out.push(cone(fp(0.075, -0.125, 0.058 * s), fp(0.495, -0.050, 0.030 * s), 0.050, 0.025, 0.026));
+    // ---- mandible: the heavy jaw line, widest at the throat and tapering to
+    // the chin; it is what the jowl sits on
+    out.push(cone(fp(0.095, -0.140, 0.056 * s), fp(0.495, -0.050, 0.028 * s), 0.050, 0.023, 0.030));
     // ---- facial crest: the bony ridge running forward below the eye
-    out.push(cone(fp(0.255, -0.030, 0.060 * s), fp(0.400, -0.014, 0.046 * s), 0.013, 0.008, 0.014));
+    out.push(cone(fp(0.255, -0.030, 0.058 * s), fp(0.400, -0.014, 0.044 * s), 0.013, 0.008, 0.014));
     // ---- nostrils: the round base of a comma, inside a raised ala, opening
     // forward and out, with the slit curling up toward the nasal bone
     const n = nostrilCentre(s);
@@ -311,23 +320,24 @@ function headPrims(): Prim[] {
   out.push(ellipsoid(fp(0.532, -0.074), [0.030, 0.026, 0.030], [0, 0, RZ], 0.014)); // chin
 
   // ---- throatlatch: the hollow where the jaw separates from the neck ----
-  out.push(subtract(ellipsoid([0.790, 1.880, 0], [0.075, 0.10, 0.112], [0, 0, 0.3], 0.04), 0.045));
+  out.push(subtract(ellipsoid(fp(0.030, -0.190), [0.055, 0.085, 0.100], [0, 0, 0.3], 0.04), 0.042));
 
-  // ---- ears: broad cupped leaves on top of the poll, sloping out and back,
-  // tips curling in. 12 cm tall on a 62 cm head, as in the reference ----
+  // ---- ears: tapered cupped leaves standing on the crown, tilted out and
+  // back. Built as three stacked sections along one axis: the old ear put its
+  // tip on an offset and carved a hole through the leaf, so at close range it
+  // read as three lumps and a hole.
   for (const s of SIDES) {
-    const ec: Vec3 = [POLL[0] + 0.002, POLL[1] + 0.092, 0.064 * s];
-    const earEuler: [number, number, number] = [0.16 * s, -0.42 * s, 0.20 * s];
-    const upper: Vec3 = [ec[0] - 0.018, ec[1] + 0.078, 0.052 * s];
-    // the leaf: thin front-to-back (rx), tall (ry), wide (rz)
-    out.push(ellipsoid(ec, [0.028, 0.078, 0.058], earEuler, 0.020));
-    out.push(ellipsoid(upper, [0.024, 0.062, 0.050], [0.16 * s, -0.42 * s, 0.20 * s], 0.016));
-    // scoop the front face into a shallow cup opening forward. It has to stay
-    // shallow: a carve this size taking 80% of the leaf's width left a
-    // paper-thin shell, and the ears read as antennae.
-    out.push(subtract(ellipsoid([ec[0] + 0.011, ec[1] + 0.006, ec[2] - 0.002 * s], [0.006, 0.048, 0.017], earEuler, 0.010), 0.012));
-    // the tip curls inward, toward the other ear
-    out.push(ellipsoid([ec[0] - 0.040, ec[1] + 0.156, 0.034 * s], [0.013, 0.030, 0.022], [0.22 * s, -0.18 * s, 0.16], 0.012));
+    const base: Vec3 = [POLL[0] - 0.004, POLL[1] + 0.070, 0.058 * s];
+    const euler: [number, number, number] = [0.10 * s, -0.34 * s, 0.12 * s];
+    const step: Vec3 = [0.004, 0.052, 0.004 * s];
+    const at = (n: number): Vec3 => [base[0] + step[0] * n, base[1] + step[1] * n, base[2] + step[2] * n];
+    // lower third, middle third, tip: each narrower than the last
+    out.push(ellipsoid(at(0), [0.026, 0.046, 0.050], euler, 0.022));
+    out.push(ellipsoid(at(1), [0.023, 0.044, 0.044], euler, 0.018));
+    out.push(ellipsoid(at(2), [0.017, 0.038, 0.030], euler, 0.014));
+    out.push(ellipsoid(at(2.6), [0.011, 0.026, 0.018], euler, 0.011));
+    // scoop the forward face into a shallow cup, well inside the leaf's width
+    out.push(subtract(ellipsoid([at(1)[0] + 0.012, at(1)[1], at(1)[2] - 0.002 * s], [0.014, 0.070, 0.020], euler, 0.012), 0.014));
   }
 
   return out;
