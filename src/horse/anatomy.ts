@@ -347,70 +347,106 @@ function headPrims(): Prim[] {
  * Limbs
  * ------------------------------------------------------------------ */
 
+/**
+ * A limb as one chain of sections.
+ *
+ * A leg is a single surface in which the knee and the fetlock are local
+ * widenings, not joints bolted onto a cone. Building them as separate
+ * primitives gave beads at the knee and the fetlock and a seam ring where each
+ * one met the shaft.
+ */
+function limb(points: Array<[number, number, number]>, z: number, k = 0.028): Prim[] {
+  const out: Prim[] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [ax, ay, ar] = points[i];
+    const [bx, by, br] = points[i + 1];
+    const len = Math.hypot(bx - ax, by - ay);
+    const steps = Math.max(1, Math.round(len / 0.018));
+    for (let j = 0; j < steps; j++) {
+      const t = j / steps;
+      const e = t * t * (3 - 2 * t);
+      const r = ar + (br - ar) * e;
+      out.push(
+        ellipsoid(
+          [ax + (bx - ax) * t, ay + (by - ay) * t, z],
+          // deeper front-to-back than it is wide, as every horse's leg is
+          [r * 1.12, 0.026, r * 0.9],
+          [0, 0, 0],
+          k,
+        ),
+      );
+    }
+  }
+  const [lx, ly, lr] = points[points.length - 1];
+  out.push(ellipsoid([lx, ly, z], [lr * 1.12, 0.026, lr * 0.9], [0, 0, 0], k));
+  return out;
+}
+
 function legPrims(side: number, front: boolean): Prim[] {
   const z = (front ? 0.175 : 0.18) * side;
   const s = (x: number, y: number): Vec3 => [x, y, z];
   if (front) {
     return [
-      // upper arm: the triceps mass filling the space between the point of
-      // shoulder and the elbow, tied into the chest
+      // upper arm: the triceps mass between the point of shoulder and the
+      // elbow, tied into the chest, and the elbow's rear swell above the
+      // forearm — what makes the leg read as hung on a shoulder
       ellipsoid([0.70, 1.19, z * 0.94], [0.140, 0.205, 0.100], [0, 0, -0.20], 0.06),
-      // the elbow's rear swell, just above the forearm: what makes the front
-      // leg read as attached to a shoulder rather than plugged into the chest
       ellipsoid([0.63, 1.02, z * 0.88], [0.075, 0.105, 0.070], [0, 0, 0.25], 0.09),
-      // forearm — muscular at the top (behind the radius), tapering to the knee
-      cone(s(0.735, 1.12), s(0.755, 0.60), 0.120, 0.058, 0.025),
-      // carpus (knee): broader than the cannon above and below it, with a
-      // forward-facing knob — the joint you can find by touch on a real horse
-      ellipsoid([0.756, 0.578, z], [0.078, 0.070, 0.062], [0, 0, 0.05], 0.018),
-      // cannon — slim, vertical, flat at the sides, wider from the front
-      cone(s(0.760, 0.548), s(0.768, 0.245), 0.043, 0.038, 0.012),
-      // flexor tendon: the cord running down the back of the cannon, set off
-      // from the bone by a groove so the lower leg reads as sinew, not a tube
-      cone(s(0.736, 0.53), s(0.746, 0.25), 0.019, 0.016, 0.012),
-      // fetlock: broader than the cannon, knuckling over the pastern
-      ellipsoid([0.770, 0.228, z], [0.062, 0.050, 0.055], [0, 0, 0], 0.014),
-      // pastern: short, sloping forward
-      cone(s(0.772, 0.202), s(0.778, 0.105), 0.045, 0.052, 0.012),
-      // coronet: the crisp band where hair stops and horn begins
-      cone(s(0.777, 0.105), s(0.780, 0.075), 0.058, 0.062, 0.010),
-      // hoof wall: a wedge, sloped at the toe and square at the heel, longer
-      // than it is wide (front hooves are rounder, hind hooves narrower)
-      cone(s(0.780, 0.075), s(0.800, 0.004), 0.060, 0.068, 0.012),
-      ellipsoid([0.800, 0.030, z], [0.088, 0.046, 0.064], [0, 0, 0], 0.012),
+      // elbow → forearm → knee → cannon → fetlock → pastern → coronet → hoof
+      ...limb(
+        [
+          [0.700, 1.160, 0.112],
+          [0.726, 1.020, 0.096],
+          [0.746, 0.800, 0.070],
+          [0.754, 0.610, 0.055],
+          [0.757, 0.550, 0.049],
+          [0.762, 0.500, 0.043],
+          [0.766, 0.300, 0.040],
+          [0.769, 0.225, 0.052],
+          [0.772, 0.165, 0.045],
+          [0.778, 0.112, 0.049],
+        ],
+        z,
+      ),
+      // coronet: the band where the coat stops, and the hoof wall flaring from
+      // it to a flat sole. Horn has a hard edge; blending it in at 3 cm melted
+      // the hoof into the pastern.
+      cone(s(0.779, 0.108), s(0.783, 0.078), 0.050, 0.058, 0.014),
+      cone(s(0.783, 0.078), s(0.802, 0.002), 0.058, 0.075, 0.016),
+      // flexor tendon: the cord down the back of the cannon, set off by a groove
+      cone(s(0.736, 0.52), s(0.748, 0.25), 0.021, 0.017, 0.018),
     ];
   }
   return [
-    // flank: bridges the barrel's narrowing rib cage into the thigh, so the
-    // side of the body has no gap where the two masses meet
+    // flank: bridges the barrel's narrowing rib cage into the thigh
     ellipsoid([-0.38, 1.10, z * 0.90], [0.15, 0.17, 0.080], [0, 0, 0.15], 0.045),
-    // ---- the hindquarter, built as distinct muscles instead of one ball ----
-    // thigh: the big muscle mass that fills the hip and carries the croup down
-    // to the stifle. It bulges OUT (in z) below the hip, not upward — the croup
-    // plane above it comes from the body loft.
-    ellipsoid([-0.66, 1.17, z * 0.82], [0.205, 0.235, 0.115], [0, 0, -0.15], 0.05),
-    // hamstring: runs from under the point of buttock down the back of the
-    // thigh to the gaskin, flattening the rear outline seen from the side
+    // thigh: the big muscle mass, blending into the croup above at 8.5 cm
+    ellipsoid([-0.640, 1.190, 0.135 * side], [0.190, 0.225, 0.098], [0, 0, -0.15], 0.085),
+    // hamstring: from under the point of buttock down the back of the thigh
     cone(s(-0.905, 1.05), s(-0.815, 0.70), 0.085, 0.062, 0.05),
-    // stifle: forward and low near the belly line, a visible bump
+    // stifle: forward and low near the belly line
     ellipsoid([-0.57, 0.995, z * 0.95], [0.082, 0.105, 0.072], [0, 0, 0.1], 0.03),
-    // gaskin (tibia) — the muscular second thigh, bulging in and out, tapering
-    // to the hock
-    cone(s(-0.68, 1.00), s(-0.735, 0.61), 0.108, 0.050, 0.03),
-    ellipsoid([-0.715, 0.85, z], [0.072, 0.130, 0.078], [0, 0, 0.12], 0.03), // gaskin belly
-    // ---- hock: an angular joint, flat-sided, with a point sticking back ----
-    ellipsoid([-0.735, 0.568, z], [0.070, 0.062, 0.052], [0, 0, 0.1], 0.016),
-    // point of hock (calcaneal tuber) projecting up and back
-    cone(s(-0.742, 0.575), s(-0.800, 0.630), 0.028, 0.020, 0.010),
-    // cannon — short, slim, vertical, with a clean narrowing out of the hock
-    cone(s(-0.733, 0.532), s(-0.728, 0.24), 0.040, 0.036, 0.012),
+    // gaskin → hock → cannon → fetlock → pastern → coronet → hoof
+    ...limb(
+      [
+        [-0.660, 1.020, 0.108],
+        [-0.700, 0.850, 0.086],
+        [-0.726, 0.680, 0.062],
+        [-0.736, 0.585, 0.055],
+        [-0.734, 0.520, 0.045],
+        [-0.731, 0.300, 0.038],
+        [-0.727, 0.225, 0.050],
+        [-0.722, 0.165, 0.043],
+        [-0.719, 0.112, 0.047],
+      ],
+      z,
+    ),
+    cone(s(-0.718, 0.108), s(-0.714, 0.078), 0.048, 0.055, 0.014),
+    cone(s(-0.714, 0.078), s(-0.702, 0.002), 0.055, 0.068, 0.016),
+    // point of hock: the calcaneal tuber projecting up and back
+    cone(s(-0.742, 0.575), s(-0.800, 0.630), 0.026, 0.018, 0.014),
     // flexor tendon down the back of the hind cannon
-    cone(s(-0.770, 0.51), s(-0.756, 0.25), 0.017, 0.014, 0.012),
-    ellipsoid([-0.726, 0.224, z], [0.058, 0.048, 0.052], [0, 0, 0], 0.014),
-    cone(s(-0.722, 0.20), s(-0.719, 0.10), 0.046, 0.052, 0.012),
-    cone(s(-0.718, 0.10), s(-0.719, 0.075), 0.053, 0.056, 0.010),
-    cone(s(-0.719, 0.075), s(-0.708, 0.004), 0.056, 0.060, 0.012),
-    ellipsoid([-0.702, 0.028, z], [0.076, 0.042, 0.058], [0, 0, 0], 0.012),
+    cone(s(-0.762, 0.50), s(-0.750, 0.25), 0.019, 0.016, 0.018),
   ];
 }
 

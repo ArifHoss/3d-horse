@@ -159,7 +159,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
       const top = sockTop[i] * (0.7 + 0.3 * strength) + wobble;
       const m =
         smoothstep(top + 0.02, top - 0.03, y) *
-        smoothstep(0.1, 0.13, y) * // stop at the coronet, above the hoof
+        smoothstep(0.115, 0.145, y) * // stop at the coronet, above the hoof
         smoothstep(0.2, 0.12, d) *
         strength;
       if (m > 0) {
@@ -176,7 +176,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
       let hoofMix = 0;
       for (const [lx, lz] of legs) {
         if (Math.hypot(x - lx, z - lz) > 0.13) continue;
-        hoofMix = Math.max(hoofMix, smoothstep(0.125, 0.095, y));
+        hoofMix = Math.max(hoofMix, smoothstep(0.100, 0.078, y));
       }
       if (hoofMix > 0) {
         // a touch darker at the very base of the wall
