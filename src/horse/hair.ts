@@ -251,34 +251,29 @@ function anchoredZ(pts: Vec3[], v: number): number {
 
 export function buildTail(joints: Joints, seed = 2): MeshData {
   const b: RibbonBuilder = { positions: [], normals: [], indices: [], count: 0 };
-  // The tail is built as CLUMPS of narrow tapered ribbons rather than one
-  // slab. Each clump leaves the skin-covered dock as a loca of hair that
-  // falls, sweeps back and fans out, with its own length, waviness and drift,
-  // so the whole tail reads as a thick flowing mass with depth.
-  //
-  // The dock continues the croup line: hair roots from the TOP of the buttocks
-  // (x ≈ -0.93) down the back of the dock. It is carried slightly away from
-  // the body (a gentle backward sweep).
-  const dockTop: Vec3 = [-0.915, 1.44, 0];
+  // A tail is a MASS: it leaves the dock as thick as the dock is, holds its
+  // width most of the way down, and only then breaks into wisps. Built as a
+  // few hundred narrow cards it read as a brush; the volume has to come from
+  // density on an oval cross-section and a width profile that does not taper
+  // early.
+  const dockTop: Vec3 = [-0.912, 1.445, 0];
   const dockBot: Vec3 = [-1.02, 1.30, 0];
-  const clumps = 26;
-  const perClump = 26; // ≈780 strands
+  const clumps = 40;
+  const perClump = 30; // 1 200 strands
 
   for (let c = 0; c < clumps; c++) {
     const ch1 = hash3(c, seed, 21);
     const ch2 = hash3(c, seed, 22);
     const ch3 = hash3(c, seed, 23);
-    // where the clump leaves the dock: spread sideways (z) and in depth (x)
-    // roots on an OVAL around the dock: a tail is as deep as it is wide where
-    // it leaves the body, and a narrow band is what made it read as a paddle
+    // roots on an OVAL around the dock: as deep front-to-back as it is wide
     const ang = ch1 * TAU;
-    const czBase = Math.sin(ang) * 0.065;
-    const cxBase = Math.cos(ang) * 0.055;
+    const czBase = Math.sin(ang) * 0.080;
+    const cxBase = Math.cos(ang) * 0.062;
     // how far the clump drifts to its side as it falls, and its length
-    const czDrift = czBase * 1.2 + (ch3 - 0.5) * 0.03;
-    const clumpLen = 0.58 + ch3 * 0.34;
+    const czDrift = czBase * 0.9 + (ch3 - 0.5) * 0.05;
+    const clumpLen = 0.86 + ch3 * 0.34;
     // each clump waves on its own phase and rate
-    const waveAmp = 0.008 + ch2 * 0.014;
+    const waveAmp = 0.010 + ch2 * 0.018;
     const wavePh = ch1 * TAU;
     const waveFreq = 2.0 + ch3 * 2.2;
     const waveSign = c % 2 === 0 ? 1 : -1;
@@ -291,28 +286,35 @@ export function buildTail(joints: Joints, seed = 2): MeshData {
       // where it leaves the croup
       const du = Math.pow(h3, 0.7);
       const root: Vec3 = [
-        dockTop[0] + (dockBot[0] - dockTop[0]) * du + cxBase + (h1 - 0.5) * 0.014,
-        dockTop[1] + (dockBot[1] - dockTop[1]) * du + (h2 - 0.5) * 0.012,
-        czBase + (h1 - 0.5) * 0.022,
+        dockTop[0] + (dockBot[0] - dockTop[0]) * du + cxBase + (h1 - 0.5) * 0.016,
+        dockTop[1] + (dockBot[1] - dockTop[1]) * du + (h2 - 0.5) * 0.014,
+        czBase + (h1 - 0.5) * 0.024,
       ];
-      // a wide spread of lengths per strand: a hem of equal lengths is what
-      // made the tail read as a blade
-      const length = clumpLen * (0.52 + h2 * 0.72);
-      const width = 0.020 + h1 * 0.022;
+      // a wide spread of lengths per strand, but no strand short enough to
+      // leave a gap in the mass
+      const outer = Math.min(1, Math.abs(czBase) / 0.08);
+      const length = clumpLen * (0.74 + h2 * 0.36 + outer * 0.12);
+      const width = 0.026 + h1 * 0.020;
       const pts: Vec3[] = [];
       const widths: number[] = [];
       const segments = 8;
       for (let s = 0; s <= segments; s++) {
         const v = s / segments;
-        // hang down, sweep back (carried away from the body), drift to the
-        // clump's side, and ripple with the clump's wave
+        // hang down, sweep back, drift to the clump's side, ripple
         const wave = Math.sin(wavePh + v * waveFreq * Math.PI) * waveAmp * v * waveSign;
-        const x = root[0] - (0.02 + 0.10 * v) * v - (h2 - 0.5) * 0.04 * v;
+        // a bulge instead of a linear fan: the mass is narrow at the dock,
+        // widest a third of the way down, then breaks up
+        const bulge = Math.sin(Math.PI * Math.min(1, v * 1.05));
+        const radialX = cxBase / 0.062;
+        const x = root[0] - (0.02 + 0.09 * v) * v + radialX * 0.055 * bulge - (h2 - 0.5) * 0.03 * v;
         const y = root[1] - length * v * (0.94 + 0.06 * (1 - v));
-        const z = root[2] + czDrift * v * (0.6 + h1 * 0.9) + wave * (0.5 + h3);
+        const radialZ = czBase / 0.080;
+        const z = root[2] + radialZ * 0.055 * bulge + czDrift * bulge * 0.35 + wave * (0.5 + h3);
         pts.push([x, y, z]);
-        // narrow at the dock, fullest in the upper-middle, wispy at the end
-        widths.push(width * (0.55 + 0.8 * Math.sin(Math.PI * Math.min(1, v * 1.08))) * (1 - v * 0.28));
+        // hold the width for most of the fall, then break into wisps: a
+        // profile that tapers from the root is what made it a brush
+        const fullness = v < 0.68 ? 1 - v * 0.18 : (1 - 0.68 * 0.18) * (1 - (v - 0.68) / 0.32 * 0.85);
+        widths.push(width * fullness);
       }
       // the card's normal points radially away from the dock's axis, so the
       // tail shades as a rounded mass instead of a black slab
