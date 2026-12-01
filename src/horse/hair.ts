@@ -12,28 +12,58 @@ import { buildSdf } from "./anatomy";
 import { clamp, hash3, TAU } from "../core/math";
 import { FACE_ANGLE, NECK_CREST, facePoint, type Joints, type Vec3 } from "./anatomy";
 
+type Sdf = (x: number, y: number, z: number) => number;
+
 interface RibbonBuilder {
   positions: number[];
+  normals: number[];
   indices: number[];
   count: number;
 }
 
+/** Numerical normal of the distance field (points out of the body). */
+function fieldNormal(sdf: Sdf, p: Vec3): Vec3 {
+  const e = 0.004;
+  const nx = sdf(p[0] + e, p[1], p[2]) - sdf(p[0] - e, p[1], p[2]);
+  const ny = sdf(p[0], p[1] + e, p[2]) - sdf(p[0], p[1] - e, p[2]);
+  const nz = sdf(p[0], p[1], p[2] + e) - sdf(p[0], p[1], p[2] - e);
+  const l = Math.hypot(nx, ny, nz) || 1;
+  return [nx / l, ny / l, nz / l];
+}
+
+function cross(a: Vec3, b: Vec3): Vec3 {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+function norm(a: Vec3): Vec3 {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+}
+
 /**
- * One tapered ribbon along `pts`. `axis` picks which way the ribbon's width
- * runs; hair uses two perpendicular ribbons per strand so it has volume from
- * every angle instead of vanishing edge-on.
+ * One tapered hair card along `pts`, with a per-vertex normal.
+ *
+ * The old strands were two crossed ribbons with every normal set to (0,0,1):
+ * each strand therefore lit like a flat black blade no matter which way it
+ * faced, which is exactly how the mane read. A card needs the body's own
+ * normal at its root so it shades with the neck it is lying on.
  */
-function addRibbon(b: RibbonBuilder, pts: Vec3[], widths: number[], axis: "z" | "x" = "z") {
+function addCard(b: RibbonBuilder, pts: Vec3[], widths: number[], normal: Vec3) {
   const base = b.count;
   for (let i = 0; i < pts.length; i++) {
-    const w = widths[i];
-    if (axis === "z") {
-      b.positions.push(pts[i][0], pts[i][1], pts[i][2] - w * 0.5);
-      b.positions.push(pts[i][0], pts[i][1], pts[i][2] + w * 0.5);
-    } else {
-      b.positions.push(pts[i][0] - w * 0.5, pts[i][1], pts[i][2]);
-      b.positions.push(pts[i][0] + w * 0.5, pts[i][1], pts[i][2]);
-    }
+    const p = pts[i];
+    // the width runs along the strand's tangent, perpendicular to the normal
+    const dir = i < pts.length - 1
+      ? norm([pts[i + 1][0] - p[0], pts[i + 1][1] - p[1], pts[i + 1][2] - p[2]])
+      : norm([p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]]);
+    let t = cross(normal, dir);
+    if (Math.hypot(t[0], t[1], t[2]) < 0.2) t = cross(normal, [1, 0, 0]);
+    t = norm(t);
+    const w = widths[i] * 0.5;
+    b.positions.push(p[0] - t[0] * w, p[1] - t[1] * w, p[2] - t[2] * w);
+    b.positions.push(p[0] + t[0] * w, p[1] + t[1] * w, p[2] + t[2] * w);
+    // a little fan so the card is not perfectly flat
+    b.normals.push(normal[0], normal[1], normal[2], normal[0], normal[1], normal[2]);
     b.count += 2;
   }
   for (let i = 0; i < pts.length - 1; i++) {
@@ -42,36 +72,9 @@ function addRibbon(b: RibbonBuilder, pts: Vec3[], widths: number[], axis: "z" | 
   }
 }
 
-/** A quad grid: rows run along the crest, columns down the neck. */
-function addSheet(b: RibbonBuilder, grid: Vec3[][], colorLevel = 1) {
-  const rows = grid.length;
-  const cols = grid[0].length;
-  const base = b.count;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const p = grid[r][c];
-      b.positions.push(p[0], p[1], p[2]);
-      b.count++;
-    }
-  }
-  for (let r = 0; r < rows - 1; r++) {
-    for (let c = 0; c < cols - 1; c++) {
-      const a = base + r * cols + c;
-      const bb = a + cols;
-      b.indices.push(a, bb, a + 1, a + 1, bb, bb + 1);
-    }
-  }
-  void colorLevel;
-}
-
 function toMeshData(b: RibbonBuilder): MeshData {
   const positions = new Float32Array(b.positions);
-  const normals = new Float32Array(positions.length);
-  for (let v = 0; v < b.count; v++) {
-    normals[v * 3] = 0;
-    normals[v * 3 + 1] = 0;
-    normals[v * 3 + 2] = 1;
-  }
+  const normals = new Float32Array(b.normals);
   return {
     positions,
     normals,
@@ -82,8 +85,6 @@ function toMeshData(b: RibbonBuilder): MeshData {
     bounds: { min: [0, 0, 0], max: [0, 0, 0] },
   };
 }
-
-type Sdf = (x: number, y: number, z: number) => number;
 
 /**
  * March from `p` along `dir` until the field is `clearance` outside the skin.
@@ -136,10 +137,10 @@ function crestPoint(sdf: Sdf, t: number): Vec3 {
 
 export function buildMane(joints: Joints, seed = 1): MeshData {
   const sdf = buildSdf();
-  const b: RibbonBuilder = { positions: [], indices: [], count: 0 };
+  const b: RibbonBuilder = { positions: [], normals: [], indices: [], count: 0 };
   // a dense mane: many strands, layered, sheeting to the off side so it reads
   // as a falling curtain of hair rather than a row of spikes on the ridge.
-  const strands = 430;
+  const strands = 950;
 
   for (let i = 0; i < strands; i++) {
     const u = i / (strands - 1);
@@ -153,8 +154,8 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
     // without ever going bald. Anything longer turns into a curtain over the
     // shoulder.
     const endFade = 0.55 + 0.45 * Math.min(1, Math.sin(clamp(u, 0, 1) * Math.PI) * 1.6);
-    const length = (0.035 + h2 * h2 * 0.115) * endFade + 0.015;
-    const width = 0.008 + h1 * 0.008;
+    const length = (0.075 + h2 * h2 * 0.15) * endFade + 0.02;
+    const width = 0.010 + h1 * 0.010;
     // The mane lies on the off (right, +z) side of the crest in CLUMPS: a
     // low-frequency wave along the crest gives neighbouring strands a shared
     // drape, so the hair falls in locks instead of an even curtain. A few
@@ -164,7 +165,7 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
     // a slow mask that leaves partings: without them every strand fills the
     // gap and the mane reads as one painted wedge at a distance
     const parting = Math.sin(u * TAU * 4.3 + 1.1) * 0.5 + 0.5;
-    if (parting > 0.95) continue;
+    if (parting > 0.985) continue;
     // a second, slower wave so locks sit at slightly different lengths
     const lockLen = 0.82 + 0.18 * (Math.sin(u * TAU * 3.3 + h2 * 1.7) * 0.5 + 0.5);
     // the TOTAL sideways drift of the strand, spread over the fall — a constant
@@ -202,8 +203,7 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
       pts.push([x, y, z]);
       widths.push(width * (1 - v * 0.45));
     }
-    addRibbon(b, pts, widths, "z");
-    addRibbon(b, pts, widths.map((w) => w * 0.75), "x");
+    addCard(b, pts, widths, fieldNormal(sdf, root));
   }
 
   // ---- forelock: strands over the forehead, between the ears ----
@@ -234,7 +234,7 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
         pts.push(p);
         widths.push((0.012 + h3 * 0.010) * (1 - v * 0.7));
       }
-      addRibbon(b, pts, widths, "z");
+      addCard(b, pts, widths, fieldNormal(sdf, root));
     }
   }
 
@@ -250,7 +250,7 @@ function anchoredZ(pts: Vec3[], v: number): number {
 }
 
 export function buildTail(joints: Joints, seed = 2): MeshData {
-  const b: RibbonBuilder = { positions: [], indices: [], count: 0 };
+  const b: RibbonBuilder = { positions: [], normals: [], indices: [], count: 0 };
   // The tail is built as CLUMPS of narrow tapered ribbons rather than one
   // slab. Each clump leaves the skin-covered dock as a loca of hair that
   // falls, sweeps back and fans out, with its own length, waviness and drift,
@@ -314,8 +314,10 @@ export function buildTail(joints: Joints, seed = 2): MeshData {
         // narrow at the dock, fullest in the upper-middle, wispy at the end
         widths.push(width * (0.55 + 0.8 * Math.sin(Math.PI * Math.min(1, v * 1.08))) * (1 - v * 0.28));
       }
-      addRibbon(b, pts, widths, "z");
-      addRibbon(b, pts, widths.map((w) => w * 0.8), "x");
+      // the card's normal points radially away from the dock's axis, so the
+      // tail shades as a rounded mass instead of a black slab
+      const radial = norm([pts[0][0] + 0.95, 0, pts[0][2]]);
+      addCard(b, pts, widths, radial);
     }
   }
 

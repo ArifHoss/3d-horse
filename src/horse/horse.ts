@@ -346,13 +346,16 @@ export class Horse {
 
     const mat = new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      roughness: 0.6,
+      // 0.9: at 0.6 the key light's specular lobe painted white streaks down
+      // every flat card, which is what the pale strands were
+      roughness: 0.9,
       metalness: 0,
-      // hair should stay dark: a strong sheen turns black hair brown
-      sheen: 0.3,
-      sheenRoughness: 0.55,
-      sheenColor: new THREE.Color("#5c4f42"),
-      side: THREE.DoubleSide,
+      sheen: 0.18,
+      sheenRoughness: 0.7,
+      sheenColor: new THREE.Color("#4a3f34"),
+      // front side only: with authored normals a back face gets its normal
+      // flipped toward the camera and lights up as a pale streak
+      side: THREE.FrontSide,
     });
     const m = new THREE.SkinnedMesh(geo, mat);
     m.castShadow = true;
