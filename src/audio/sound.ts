@@ -212,7 +212,7 @@ export class StableAudio {
   }
 
   /** Render one whinny offline, for testing the synthesis. */
-  async renderWhinnyOffline(sampleRate = 44100, seconds = 2.2): Promise<Float32Array | null> {
+  async renderWhinnyOffline(sampleRate = 44100, seconds = 1.9): Promise<Float32Array | null> {
     const Ctx = window.OfflineAudioContext || (window as any).webkitOfflineAudioContext;
     if (!Ctx) return null;
     const ctx: OfflineAudioContext = new Ctx(1, Math.floor(sampleRate * seconds), sampleRate);
@@ -234,7 +234,7 @@ export class StableAudio {
 
   private synthWhinny(ctx: BaseAudioContext, dest: AudioNode, t: number, dur: number, intensity: number) {
     const out = ctx.createGain();
-    out.gain.value = 0.72 * Math.min(1.4, Math.max(0.4, intensity));
+    out.gain.value = 0.85 * Math.min(1.4, Math.max(0.4, intensity));
     out.connect(dest);
 
     // ---- glottal source: a harmonic wave, not a raw saw ----
@@ -247,12 +247,9 @@ export class StableAudio {
     }
     const wave = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
 
-    // pitch contour of a call: a strident rise into the climax, a held top,
-    // then a long fall as the horse runs out of breath
-    const fLow = 560 + Math.random() * 60; // the hoarse onset
-    const fPeak = 820 + Math.random() * 80; // the climax, where it carries
-    const fMid = 540 + Math.random() * 60;
-    const fEnd = 250 + Math.random() * 40;
+    const f0 = 690 + Math.random() * 90;
+    const fMid = 560 + Math.random() * 70;
+    const fEnd = 300 + Math.random() * 50;
 
     const oscA = ctx.createOscillator();
     const oscB = ctx.createOscillator();
@@ -260,26 +257,20 @@ export class StableAudio {
     oscB.setPeriodicWave(wave);
     oscB.detune.value = 9;
     for (const osc of [oscA, oscB]) {
-      osc.frequency.setValueAtTime(fLow, t);
-      osc.frequency.exponentialRampToValueAtTime(fPeak, t + 0.09); // the squeal up
-      osc.frequency.setValueAtTime(fPeak, t + dur * 0.34); // hold the top
-      osc.frequency.exponentialRampToValueAtTime(fMid, t + dur * 0.62);
-      osc.frequency.exponentialRampToValueAtTime(fEnd, t + dur * 0.92);
-      osc.frequency.exponentialRampToValueAtTime(fEnd * 0.88, t + dur);
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(fMid, t + 0.13);
+      osc.frequency.exponentialRampToValueAtTime(fEnd, t + dur * 0.82);
+      osc.frequency.exponentialRampToValueAtTime(fEnd * 0.9, t + dur);
     }
 
-    // the roll: the rate the neigh breaks into — gentle at the top, deepening
-    // into the strong pulsing "ha-ha-ha" of the descending tail. Both the
-    // pitch (FM) and the amplitude (further down) ride this same beat.
-    const rollHz = (time: number) => (time <= t + dur * 0.4 ? 22 : 15);
+    // deep vibrato that slows and deepens — the signature of a neigh
     const vib = ctx.createOscillator();
-    vib.frequency.setValueAtTime(22 + Math.random() * 4, t);
-    vib.frequency.setValueAtTime(rollHz(t + dur * 0.5), t + dur * 0.4);
-    vib.frequency.linearRampToValueAtTime(12, t + dur);
+    vib.frequency.setValueAtTime(24 + Math.random() * 5, t);
+    vib.frequency.linearRampToValueAtTime(13, t + dur);
     const vibDepth = ctx.createGain();
-    vibDepth.gain.setValueAtTime(18, t);
-    vibDepth.gain.linearRampToValueAtTime(30, t + dur * 0.4);
-    vibDepth.gain.linearRampToValueAtTime(64, t + dur * 0.88);
+    vibDepth.gain.setValueAtTime(26, t);
+    vibDepth.gain.linearRampToValueAtTime(34, t + 0.3);
+    vibDepth.gain.linearRampToValueAtTime(58, t + dur * 0.85);
     vib.connect(vibDepth).connect(oscA.frequency);
     vibDepth.connect(oscB.frequency);
 
@@ -295,12 +286,12 @@ export class StableAudio {
     // a subharmonic for the creaky onset — real neighs start hoarse
     const sub = ctx.createOscillator();
     sub.type = "sawtooth";
-    sub.frequency.setValueAtTime(fLow * 0.5, t);
-    sub.frequency.exponentialRampToValueAtTime(fPeak * 0.5, t + 0.09);
+    sub.frequency.setValueAtTime(f0 * 0.5, t);
+    sub.frequency.exponentialRampToValueAtTime(fMid * 0.5, t + 0.13);
     sub.frequency.exponentialRampToValueAtTime(fEnd * 0.5, t + dur * 0.82);
     const subGain = ctx.createGain();
-    subGain.gain.setValueAtTime(0.55, t);
-    subGain.gain.linearRampToValueAtTime(0.0, t + 0.3);
+    subGain.gain.setValueAtTime(0.5, t);
+    subGain.gain.linearRampToValueAtTime(0.0, t + 0.35);
 
     const source = ctx.createGain();
     source.gain.value = 0.42;
@@ -316,7 +307,7 @@ export class StableAudio {
       rough.loop = true;
       const roughBand = ctx.createBiquadFilter();
       roughBand.type = "bandpass";
-      roughBand.frequency.value = fPeak * 2;
+      roughBand.frequency.value = f0 * 2;
       roughBand.Q.value = 2.2;
       const roughGain = ctx.createGain();
       roughGain.gain.value = 0.14;
@@ -355,80 +346,38 @@ export class StableAudio {
       band.type = "bandpass";
       band.frequency.setValueAtTime(2400, t);
       band.frequency.linearRampToValueAtTime(1200, t + dur);
-      band.frequency.linearRampToValueAtTime(700, t + dur + 0.3); // the exhale darkens
       band.Q.value = 0.9;
       const bg = ctx.createGain();
       bg.gain.setValueAtTime(0.0, t);
       bg.gain.linearRampToValueAtTime(0.075, t + 0.08);
-      bg.gain.linearRampToValueAtTime(0.03, t + dur * 0.9);
-      // a soft outbreath after the voice stops — the horse letting the call go
-      bg.gain.linearRampToValueAtTime(0.09, t + dur + 0.08);
-      bg.gain.exponentialRampToValueAtTime(0.0005, t + dur + 0.34);
+      bg.gain.linearRampToValueAtTime(0.02, t + dur);
       breath.connect(band).connect(bg).connect(out);
       breath.start(t);
-      breath.stop(t + dur + 0.4);
-
-      // a low snort: a short, dark, fluttering rush of air through the
-      // nostrils under the onset — the flared-nostril "fff" of a real call
-      const snort = ctx.createBufferSource();
-      snort.buffer = this.noiseBuffer;
-      snort.loop = true;
-      const slow = ctx.createBiquadFilter();
-      slow.type = "lowpass";
-      slow.frequency.setValueAtTime(260, t);
-      slow.frequency.linearRampToValueAtTime(160, t + 0.25);
-      slow.Q.value = 0.7;
-      // a fast flutter so it reads as nostrils rattling, not flat hiss
-      const snFlutter = ctx.createOscillator();
-      snFlutter.type = "square";
-      snFlutter.frequency.value = 34 + Math.random() * 10;
-      const snFlDepth = ctx.createGain();
-      snFlDepth.gain.value = 0.5;
-      const snGain = ctx.createGain();
-      snGain.gain.value = 0.55;
-      snFlutter.connect(snFlDepth).connect(snGain.gain);
-      const snEnv = ctx.createGain();
-      snEnv.gain.setValueAtTime(0.0001, t);
-      snEnv.gain.linearRampToValueAtTime(0.11, t + 0.05);
-      snEnv.gain.exponentialRampToValueAtTime(0.012, t + 0.3);
-      snEnv.gain.exponentialRampToValueAtTime(0.0005, t + 0.55);
-      snort.connect(slow).connect(snGain).connect(snEnv).connect(out);
-      snFlutter.start(t);
-      snort.start(t);
-      snFlutter.stop(t + 0.6);
-      snort.stop(t + 0.6);
+      breath.stop(t + dur + 0.05);
     }
 
-    // ---- amplitude: a swell into the climax, then a pulsing fall ----
-    // quiet onset, swell to a held loud climax where the call carries, then
-    // the long descending tail that the roll below breaks into "ha-ha-ha".
+    // ---- amplitude: envelope, then the heh-heh-heh flutter ----
     const amp = ctx.createGain();
     amp.gain.setValueAtTime(0.0001, t);
-    amp.gain.exponentialRampToValueAtTime(0.55, t + 0.04); // fast in
-    amp.gain.exponentialRampToValueAtTime(0.92, t + dur * 0.22); // swell to climax
-    amp.gain.setValueAtTime(0.9, t + dur * 0.4); // hold the top
-    amp.gain.exponentialRampToValueAtTime(0.5, t + dur * 0.72); // into the roll
+    amp.gain.exponentialRampToValueAtTime(0.85, t + 0.045);
+    amp.gain.exponentialRampToValueAtTime(0.5, t + 0.5);
+    amp.gain.exponentialRampToValueAtTime(0.28, t + dur * 0.85);
     amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     out.connect(amp).connect(dest);
 
-    // the roll on the amplitude: shallow at the climax, then deep enough that
-    // the descending tail pulses almost to silence between beats — the
-    // rolling "ha-ha-ha-ha" that makes a neigh read as a call and not a moan.
     const flutter = ctx.createOscillator();
-    flutter.frequency.setValueAtTime(21, t);
-    flutter.frequency.setValueAtTime(21, t + dur * 0.4);
-    flutter.frequency.linearRampToValueAtTime(12, t + dur);
+    flutter.frequency.setValueAtTime(8, t);
+    flutter.frequency.linearRampToValueAtTime(13, t + dur);
     const flutterDepth = ctx.createGain();
-    flutterDepth.gain.setValueAtTime(0.01, t);
-    flutterDepth.gain.linearRampToValueAtTime(0.06, t + dur * 0.4);
-    flutterDepth.gain.linearRampToValueAtTime(0.42, t + dur * 0.9);
-    flutterDepth.gain.linearRampToValueAtTime(0.12, t + dur);
+    flutterDepth.gain.setValueAtTime(0.02, t);
+    flutterDepth.gain.linearRampToValueAtTime(0.085, t + dur * 0.7);
+    flutterDepth.gain.linearRampToValueAtTime(0, t + dur);
     flutter.connect(flutterDepth).connect(amp.gain);
-    // a slow second ripple so the roll is not perfectly periodic
+    // a slow second ripple so the flutter is not perfectly periodic
     const drift = ctx.createOscillator();
     drift.frequency.value = 3.1 + Math.random() * 1.4;
     const driftDepth = ctx.createGain();
-    driftDepth.gain.value = 0.03;
+    driftDepth.gain.value = 0.035;
     drift.connect(driftDepth).connect(amp.gain);
     drift.start(t);
     drift.stop(StableAudio.stopAt(t, dur));

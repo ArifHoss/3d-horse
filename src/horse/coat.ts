@@ -7,7 +7,6 @@
 import * as THREE from "three";
 import type { MeshData } from "../core/isosurface";
 import { clamp, hash3, noise3, smoothstep } from "../core/math";
-import { eyeCentre, faceCoords, POLL } from "./anatomy";
 
 export interface Coat {
   id: string;
@@ -26,27 +25,27 @@ export interface Coat {
 export const COATS: Coat[] = [
   {
     id: "bay", name: "Bay",
-    body: "#87522c", points: "#161010", mane: "#100c0a", muzzle: "#1d1411", hoof: "#4a443d",
+    body: "#87522c", points: "#161010", mane: "#100c0a", muzzle: "#1d1411", hoof: "#1a1514",
     socks: [1, 0, 0, 0.55], blaze: 1, star: 0.9,
   },
   {
     id: "chestnut", name: "Chestnut",
-    body: "#a2552a", points: "#8e4a22", mane: "#c06a3e", muzzle: "#77401d", hoof: "#5a4a40",
+    body: "#a2552a", points: "#8e4a22", mane: "#c06a3e", muzzle: "#77401d", hoof: "#2f2723",
     socks: [1, 0.7, 0, 0], blaze: 1, star: 0.4,
   },
   {
     id: "black", name: "Black",
-    body: "#2a2220", points: "#1c1614", mane: "#141110", muzzle: "#241d19", hoof: "#2f2b28",
+    body: "#2a2220", points: "#1c1614", mane: "#141110", muzzle: "#241d19", hoof: "#1e1a18",
     socks: [0, 0, 1, 0], blaze: 0.6, star: 0.5,
   },
   {
     id: "grey", name: "Dapple grey",
-    body: "#a8a49d", points: "#87837d", mane: "#d5d1c9", muzzle: "#726e68", hoof: "#4c4842",
+    body: "#a8a49d", points: "#87837d", mane: "#d5d1c9", muzzle: "#726e68", hoof: "#36332f",
     socks: [0.5, 0.8, 0.5, 0.6], blaze: 0.8, star: 0.6,
   },
   {
     id: "buckskin", name: "Buckskin",
-    body: "#b4834a", points: "#281d16", mane: "#1c1411", muzzle: "#30241c", hoof: "#514437",
+    body: "#b4834a", points: "#281d16", mane: "#1c1411", muzzle: "#30241c", hoof: "#2d2620",
     socks: [0, 0, 0, 0], blaze: 0, star: 0.5,
   },
 ];
@@ -58,18 +57,15 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
   const body = linear(coat.body);
   const points = linear(coat.points);
   const muzzle = linear(coat.muzzle);
-  const hoof = linear(coat.hoof);
   const white = linear("#e9e3d6");
-  // a warm, pale tan for the thin-skinned ring around the eye
-  const eyePale = linear("#c7a074");
   const out = new Float32Array(mesh.vertexCount * 3);
 
   // leg centres, for socks
   const legs: Array<[number, number, number, number]> = [
-    [0.766, -0.155, coat.socks[0], 0], // front left
-    [0.766, 0.155, coat.socks[1], 0], // front right
-    [-0.730, -0.155, coat.socks[2], 1], // hind left
-    [-0.730, 0.155, coat.socks[3], 1], // hind right
+    [0.495, -0.15, coat.socks[0], 0], // front left
+    [0.495, 0.15, coat.socks[1], 0], // front right
+    [-0.78, -0.15, coat.socks[2], 1], // hind left
+    [-0.78, 0.15, coat.socks[3], 1], // hind right
   ];
   const sockTop = [0.26, 0.22, 0.19, 0.23];
 
@@ -120,9 +116,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
     // muzzle
     const muzzleMix = smoothstep(1.16, 1.26, x) * smoothstep(1.72, 1.58, y);
     // ears
-    // ears: dark points on the ear edges. Keyed off the poll so it follows
-    // the head when the head's proportions change.
-    const earMix = smoothstep(POLL[1] + 0.04, POLL[1] + 0.09, y) * 0.85;
+    const earMix = smoothstep(2.06, 2.14, y) * 0.85;
     pointMix = Math.max(pointMix, earMix);
 
     r = r + (points.r - r) * pointMix;
@@ -134,22 +128,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
     g = g + (muzzle.g - g) * muzzleMix * 0.8;
     b = b + (muzzle.b - b) * muzzleMix * 0.8;
 
-    // a paler "mealy" ring of fine hair around each eye, as on a real bay:
-    // the skin thins over the orbital bone so the coat reads lighter there.
-    {
-      const ec = eyeCentre(1);
-      const eyeD = Math.hypot(x - ec[0], (y - ec[1]) * 1.1, (Math.abs(z) - Math.abs(ec[2])) * 0.9);
-      // a soft annulus: fades in just outside the lids, out before the forehead
-      const ring = smoothstep(0.025, 0.055, eyeD) * smoothstep(0.12, 0.085, eyeD) * 0.5;
-      if (ring > 0) {
-        r += (eyePale.r - r) * ring;
-        g += (eyePale.g - g) * ring;
-        b += (eyePale.b - b) * ring;
-      }
-    }
-
-    // white socks: white HAIR above the coronet only. The lower cutoff fades
-    // the white out at the coronary band (~y 0.10) so it never paints the hoof.
+    // white socks, with a noisy coronary band
     for (let i = 0; i < legs.length; i++) {
       const [lx, lz, strength] = legs[i];
       if (strength <= 0) continue;
@@ -157,11 +136,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
       if (d > 0.2) continue;
       const wobble = noise3(x * 18, y * 40, z * 18) * 0.05;
       const top = sockTop[i] * (0.7 + 0.3 * strength) + wobble;
-      const m =
-        smoothstep(top + 0.02, top - 0.03, y) *
-        smoothstep(0.1, 0.13, y) * // stop at the coronet, above the hoof
-        smoothstep(0.2, 0.12, d) *
-        strength;
+      const m = smoothstep(top + 0.02, top - 0.03, y) * smoothstep(0.2, 0.12, d) * strength;
       if (m > 0) {
         r += (white.r - r) * m;
         g += (white.g - g) * m;
@@ -169,40 +144,20 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
       }
     }
 
-    // the hoof: a grey/dark horn wall below the coronet, flaring and darkening
-    // toward the ground. Painted regardless of coat markings — a hoof is never
-    // white, even under a white sock.
-    {
-      let hoofMix = 0;
-      for (const [lx, lz] of legs) {
-        if (Math.hypot(x - lx, z - lz) > 0.13) continue;
-        hoofMix = Math.max(hoofMix, smoothstep(0.125, 0.095, y));
-      }
-      if (hoofMix > 0) {
-        // a touch darker at the very base of the wall
-        const toe = 1 - smoothstep(0.0, 0.07, y) * 0.18;
-        r += (hoof.r * toe - r) * hoofMix;
-        g += (hoof.g * toe - g) * hoofMix;
-        b += (hoof.b * toe - b) * hoofMix;
-      }
-    }
-
-    // face frame: project the vertex onto the face axis. `up` is how far the
-    // point sits above that axis, which is what keeps face markings off the
-    // neck — a blaze keyed on |z| alone painted a stripe down the throat.
-    const [along, up] = faceCoords(x, y);
-    const onFace = smoothstep(0.10, 0.055, Math.abs(up + 0.004));
+    // face frame: along the face axis (from the poll, 52° below horizontal)
+    const fx = x - 0.98;
+    const fy = y - 1.98;
+    const along = fx * 0.6157 + fy * -0.788;
 
     // blaze down the face
     if (coat.blaze > 0) {
       const across = Math.abs(z);
       const wobble = noise3(x * 26, y * 26, z * 26) * 0.016;
-      const width = 0.012 + Math.max(0, along) * 0.019 + wobble;
+      const width = 0.0095 + Math.max(0, along) * 0.017 + wobble;
       const m =
         smoothstep(width + 0.014, width - 0.014, across) *
-        smoothstep(0.06, 0.14, along) *
-        smoothstep(0.57, 0.48, along) *
-        onFace *
+        smoothstep(0.08, 0.16, along) *
+        smoothstep(0.55, 0.46, along) *
         coat.blaze;
       if (m > 0) {
         r += (white.r - r) * m;
@@ -212,7 +167,8 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
     }
 
     // the nose itself stays dark under a blaze, as it does on a real bay
-    const noseTip = smoothstep(0.46, 0.53, along) * smoothstep(0.085, 0.045, Math.abs(up + 0.010)) * 0.92;
+    const noseD = Math.hypot(x - 1.337, y - 1.505, z * 0.8);
+    const noseTip = smoothstep(0.105, 0.055, noseD) * 0.92;
     if (noseTip > 0.001) {
       r += (muzzle.r - r) * noseTip;
       g += (muzzle.g - g) * noseTip;
@@ -220,9 +176,9 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
     }
 
     // lips: a dark line where the mouth closes (the line runs across Z)
-    const lipD = Math.abs(up + 0.026);
-    if (along > 0.44 && lipD < 0.02) {
-      const m = smoothstep(0.019, 0.005, lipD) * smoothstep(0.44, 0.48, along) * 0.8;
+    const lipD = Math.hypot(x - 1.322, y - 1.458);
+    if (along > 0.45 && lipD < 0.02) {
+      const m = smoothstep(0.019, 0.005, lipD) * 0.8;
       r += (muzzle.r - r) * m;
       g += (muzzle.g - g) * m;
       b += (muzzle.b - b) * m;
@@ -230,7 +186,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
 
     // star on the forehead
     if (coat.star > 0) {
-      const d = Math.hypot((along - 0.135) * 1.0, (up - 0.075) * 1.0, Math.abs(z) * 1.2);
+      const d = Math.hypot(x - 1.07, y - 1.90, Math.abs(z) * 1.2);
       const m = smoothstep(0.055, 0.02, d) * coat.star;
       if (m > 0) {
         r += (white.r - r) * m;
@@ -241,7 +197,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
 
     // ambient occlusion from the SDF darkens creases
     const ao = mesh.ao[v];
-    const shade = 0.34 + 0.66 * ao;
+    const shade = 0.55 + 0.45 * ao;
     r *= shade; g *= shade; b *= shade;
 
     out[v * 3] = r;
