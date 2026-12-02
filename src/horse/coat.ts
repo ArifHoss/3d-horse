@@ -159,7 +159,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
       const top = sockTop[i] * (0.7 + 0.3 * strength) + wobble;
       const m =
         smoothstep(top + 0.02, top - 0.03, y) *
-        smoothstep(0.115, 0.145, y) * // stop at the coronet, above the hoof
+        smoothstep(0.1, 0.13, y) * // stop at the coronet, above the hoof
         smoothstep(0.2, 0.12, d) *
         strength;
       if (m > 0) {
@@ -176,7 +176,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
       let hoofMix = 0;
       for (const [lx, lz] of legs) {
         if (Math.hypot(x - lx, z - lz) > 0.13) continue;
-        hoofMix = Math.max(hoofMix, smoothstep(0.100, 0.078, y));
+        hoofMix = Math.max(hoofMix, smoothstep(0.125, 0.095, y));
       }
       if (hoofMix > 0) {
         // a touch darker at the very base of the wall
@@ -212,11 +212,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
     }
 
     // the nose itself stays dark under a blaze, as it does on a real bay
-    const noseTip =
-      smoothstep(0.44, 0.50, along) *
-      smoothstep(0.080, 0.055, Math.abs(up + 0.010)) *
-      smoothstep(0.062, 0.034, Math.abs(z)) *
-      0.92;
+    const noseTip = smoothstep(0.46, 0.53, along) * smoothstep(0.085, 0.045, Math.abs(up + 0.010)) * 0.92;
     if (noseTip > 0.001) {
       r += (muzzle.r - r) * noseTip;
       g += (muzzle.g - g) * noseTip;
@@ -243,16 +239,9 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
       }
     }
 
-    // ambient occlusion from the SDF darkens creases; the discrete curvature
-    // term darkens the hollows the 6 cm blends leave too shallow for AO alone
-    // — the shoulder groove, the flank, the seam under the jaw
+    // ambient occlusion from the SDF darkens creases
     const ao = mesh.ao[v];
-    const c = mesh.curv[v];
-    const crease = c > 0 ? c : 0;
-    const ridge = c < 0 ? -c : 0;
-    // creases darken, ridges catch a little light: that pair is what makes a
-    // shoulder blade, a rib spring or a haunch read as form rather than hue
-    const shade = (0.34 + 0.66 * ao) * (1 - 0.5 * crease) * (1 + 0.10 * ridge);
+    const shade = 0.34 + 0.66 * ao;
     r *= shade; g *= shade; b *= shade;
 
     out[v * 3] = r;
@@ -267,7 +256,7 @@ export function hairColors(count: number, base: string, seed = 3): Float32Array 
   const c = linear(base);
   const out = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    const k = 0.88 + hash3(i, seed, 7) * 0.22;
+    const k = 0.82 + hash3(i, seed, 7) * 0.36;
     out[i * 3] = c.r * k;
     out[i * 3 + 1] = c.g * k;
     out[i * 3 + 2] = c.b * k;

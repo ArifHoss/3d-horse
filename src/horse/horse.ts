@@ -280,7 +280,7 @@ export class Horse {
     // A horse's eye shows a dark, forward-facing ball set into a bony socket,
     // framed by upper and lower lids — and it sits IN the socket, not on it:
     // at 9 mm proud of the skull the ball reads as a cartoon googly eye.
-    const eyeR = 0.0195;
+    const eyeR = 0.022;
     for (const side of [1, -1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeR, 28, 20), eyeMat);
       eye.scale.set(1, 1.12, 0.80);
@@ -291,17 +291,17 @@ export class Horse {
       headBone.add(eye);
 
       const pupil = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.62, 18, 14), pupilMat);
-      pupil.position.set(0.007, 0.001, 0.012 * side);
+      pupil.position.set(0.009, 0.001, 0.014 * side);
       pupil.scale.set(1, 1.3, 0.6);
       eye.add(pupil);
 
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0034, 10, 8), glintMat);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0052, 10, 8), glintMat);
       glint.position.set(0.016, 0.014, 0.019 * side);
       eye.add(glint);
 
       // lid rim: an almond frame sitting in the socket around the ball, tilted
       // to follow the eye's forward-leaning long axis
-      const lid = new THREE.Mesh(new THREE.TorusGeometry(eyeR * 1.02, 0.0042, 12, 30), this.lidMat);
+      const lid = new THREE.Mesh(new THREE.TorusGeometry(eyeR * 0.96, 0.0065, 12, 30), this.lidMat);
       lid.position.copy(eye.position);
       lid.position.x += 0.004;
       lid.scale.set(1.04, 1.22, 1);
@@ -311,7 +311,7 @@ export class Horse {
 
       // upper lid: a hooded fold of skin over the top of the eye
       const hood = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 1.02, 20, 14), this.lidMat);
-      hood.scale.set(1.02, 0.56, 0.66);
+      hood.scale.set(1.02, 0.42, 0.62);
       hood.position.copy(eye.position);
       hood.position.x -= 0.004;
       hood.position.y += eyeR * 0.82;
@@ -346,16 +346,13 @@ export class Horse {
 
     const mat = new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      // 0.9: at 0.6 the key light's specular lobe painted white streaks down
-      // every flat card, which is what the pale strands were
-      roughness: 0.9,
+      roughness: 0.6,
       metalness: 0,
-      sheen: 0.18,
-      sheenRoughness: 0.7,
-      sheenColor: new THREE.Color("#4a3f34"),
-      // front side only: with authored normals a back face gets its normal
-      // flipped toward the camera and lights up as a pale streak
-      side: THREE.FrontSide,
+      // hair should stay dark: a strong sheen turns black hair brown
+      sheen: 0.3,
+      sheenRoughness: 0.55,
+      sheenColor: new THREE.Color("#5c4f42"),
+      side: THREE.DoubleSide,
     });
     const m = new THREE.SkinnedMesh(geo, mat);
     m.castShadow = true;

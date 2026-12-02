@@ -128,14 +128,14 @@ const BODY_LOFT: AxisSection[] = [
   // continuous, and any separate ridge primitive breaks it into steps.
   { x: 0.86, cy: 1.300, cz: 0, a: 0.062, b: 0.140, b2: 0.140, n: 2.2 }, // breast point
   { x: 0.79, cy: 1.295, cz: 0, a: 0.120, b: 0.240, b2: 0.250, n: 2.3 }, // breast
-  { x: 0.69, cy: 1.290, cz: 0, a: 0.164, b: 0.330, b2: 0.300, n: 2.4 }, // chest / girth front
-  { x: 0.55, cy: 1.285, cz: 0, a: 0.190, b: 0.355, b2: 0.320, n: 2.4 }, // girth
-  { x: 0.40, cy: 1.280, cz: 0, a: 0.206, b: 0.372, b2: 0.330, n: 2.35 }, // rib cage
-  { x: 0.22, cy: 1.278, cz: 0, a: 0.216, b: 0.352, b2: 0.322, n: 2.3 }, // barrel, deepest
-  { x: 0.04, cy: 1.282, cz: 0, a: 0.218, b: 0.330, b2: 0.318, n: 2.3 }, // barrel, back dips here
-  { x: -0.14, cy: 1.292, cz: 0, a: 0.213, b: 0.335, b2: 0.310, n: 2.35 }, // last rib
-  { x: -0.30, cy: 1.312, cz: 0, a: 0.203, b: 0.342, b2: 0.300, n: 2.45 }, // flank
-  { x: -0.44, cy: 1.340, cz: 0, a: 0.192, b: 0.335, b2: 0.300, n: 2.5 }, // loin
+  { x: 0.69, cy: 1.290, cz: 0, a: 0.164, b: 0.330, b2: 0.335, n: 2.4 }, // chest / girth front
+  { x: 0.55, cy: 1.285, cz: 0, a: 0.190, b: 0.355, b2: 0.365, n: 2.4 }, // girth
+  { x: 0.40, cy: 1.280, cz: 0, a: 0.206, b: 0.372, b2: 0.378, n: 2.35 }, // rib cage
+  { x: 0.22, cy: 1.278, cz: 0, a: 0.216, b: 0.380, b2: 0.385, n: 2.3 }, // barrel, deepest
+  { x: 0.04, cy: 1.282, cz: 0, a: 0.218, b: 0.374, b2: 0.382, n: 2.3 }, // barrel
+  { x: -0.14, cy: 1.292, cz: 0, a: 0.213, b: 0.360, b2: 0.366, n: 2.35 }, // last rib
+  { x: -0.30, cy: 1.312, cz: 0, a: 0.203, b: 0.345, b2: 0.340, n: 2.45 }, // flank
+  { x: -0.44, cy: 1.340, cz: 0, a: 0.192, b: 0.330, b2: 0.300, n: 2.5 }, // loin
   { x: -0.56, cy: 1.360, cz: 0, a: 0.184, b: 0.318, b2: 0.278, n: 2.55 }, // croup, highest
   { x: -0.68, cy: 1.345, cz: 0, a: 0.170, b: 0.300, b2: 0.272, n: 2.6 }, // hip
   { x: -0.80, cy: 1.310, cz: 0, a: 0.140, b: 0.270, b2: 0.262, n: 2.6 }, // buttock
@@ -152,20 +152,6 @@ function trunkPrims(): Prim[] {
   // gluteal masses. Shallow and wide, so it shades the split instead of
   // cutting a canyon into the back.
   out.push(subtract(capsule([-0.50, 1.640, 0], [-0.84, 1.545, 0], 0.010, 0.06), 0.045));
-  // ---- form the loft is too coarse to hold on its own ----
-  // These are SWELLS, not ornaments: each sits mostly inside the trunk and
-  // raises the skin by about a centimetre across a wide area, blended at
-  // 0.11–0.13. At that blend they cannot cross the surface and come back, and
-  // they are what gives the shoulder blade, the rib spring and the flank their
-  // read.
-  for (const s of SIDES) {
-    // scapula: a flat plate sloping down and forward behind the shoulder
-    out.push(ellipsoid([0.56, 1.36, 0.120 * s], [0.200, 0.170, 0.032], [0, 0, -0.80], 0.16));
-    // ribs three: shallow springing bands along the barrel
-    out.push(ellipsoid([0.34, 1.22, 0.184 * s], [0.055, 0.150, 0.034], [0, 0, 0], 0.12));
-    out.push(ellipsoid([0.22, 1.20, 0.190 * s], [0.055, 0.155, 0.034], [0, 0, 0], 0.12));
-    out.push(ellipsoid([0.10, 1.20, 0.190 * s], [0.055, 0.150, 0.034], [0, 0, 0], 0.12));
-  }
   // pectorals: the two slabs between and in front of the forelegs. They fill
   // the floor of the chest and give the girth its depth from the front.
   for (const s of SIDES) {
@@ -181,47 +167,48 @@ function trunkPrims(): Prim[] {
  * Neck and head
  * ------------------------------------------------------------------ */
 
-const NECK_ANGLE = 0.62;
+const NECK_ANGLE = 0.78;
 const NECK: Section[] = [
-  // The demo horse stretches its neck forward rather than carrying the head
-  // high: the crest runs 0.62 m at about 24° from the withers to the poll, and
-  // the muzzle ends at 0.87H. Ours sat at 1.02H with the neck at 38°, which
-  // reads as a giraffe next to it.
-  sec(0.26, 1.660, 1.180, 0.162, NECK_ANGLE),
-  sec(0.40, 1.745, 1.310, 0.152, NECK_ANGLE),
-  sec(0.54, 1.818, 1.470, 0.140, NECK_ANGLE),
-  sec(0.67, 1.878, 1.600, 0.124, NECK_ANGLE),
-  sec(0.78, 1.915, 1.720, 0.106, NECK_ANGLE),
-  sec(0.86, 1.940, 1.800, 0.092, NECK_ANGLE),
+  // Measured off the reference: the crest runs 0.40H (0.65 m) at 45° from the
+  // withers to the poll, and the neck is THIN — 0.46 m deep where it leaves the
+  // shoulder, 0.27 m at mid, 0.19 m under the ears. The old neck was 0.48H at
+  // 32° and 22% too deep, which is what made it read as a slab rather than as
+  // a neck.
+  sec(0.26, 1.660, 1.200, 0.155, NECK_ANGLE),
+  sec(0.38, 1.760, 1.395, 0.145, NECK_ANGLE),
+  sec(0.50, 1.855, 1.560, 0.132, NECK_ANGLE),
+  sec(0.60, 1.935, 1.685, 0.116, NECK_ANGLE),
+  sec(0.68, 1.995, 1.775, 0.100, NECK_ANGLE),
+  sec(0.74, 2.045, 1.855, 0.086, NECK_ANGLE),
 ];
 
 /** The crest line the mane roots on, from the withers to the poll. */
-export const NECK_CREST = { x0: 0.27, y0: 1.650, x1: 0.855, y1: 1.930 };
+export const NECK_CREST = { x0: 0.27, y0: 1.660, x1: 0.745, y1: 2.045 };
 
 function neckPrims(): Prim[] {
   const out = loft(NECK, 4, 0.13, 0.05);
   // crest: the arched topline, heaviest over the nuchal ligament
-  out.push(capsule([0.27, 1.635, 0], [0.50, 1.780, 0], 0.050, 0.045));
-  out.push(capsule([0.50, 1.780, 0], [0.68, 1.875, 0], 0.040, 0.04));
-  out.push(capsule([0.68, 1.875, 0], [0.855, 1.930, 0], 0.032, 0.035));
+  out.push(capsule([0.27, 1.640, 0], [0.50, 1.790, 0], 0.048, 0.045));
+  out.push(capsule([0.50, 1.790, 0], [0.62, 1.900, 0], 0.038, 0.04));
+  out.push(capsule([0.62, 1.900, 0], [0.745, 2.000, 0], 0.030, 0.035));
   // tie-in into the shoulder
   out.push(ellipsoid([0.34, 1.46, 0], [0.175, 0.200, 0.150], [0, 0, 0.45], 0.075));
   // throat: the fill under the neck where it meets the chest
   out.push(ellipsoid([0.52, 1.39, 0], [0.200, 0.165, 0.130], [0, 0, 0.55], 0.085));
   for (const s of SIDES) {
     // brachiocephalicus: the long muscle down the lower side of the neck
-    out.push(capsule([0.42, 1.47, 0.088 * s], [0.74, 1.74, 0.072 * s], 0.038, 0.035));
-    out.push(subtract(capsule([0.70, 1.64, 0.106 * s], [0.40, 1.38, 0.114 * s], 0.010, 0.03), 0.028));
+    out.push(capsule([0.40, 1.45, 0.090 * s], [0.66, 1.76, 0.070 * s], 0.042, 0.03));
+    out.push(subtract(capsule([0.63, 1.66, 0.104 * s], [0.40, 1.38, 0.112 * s], 0.010, 0.03), 0.028));
   }
   return out;
 }
 
 /** The face axis: from the poll, 47° below horizontal. */
-export const FACE_ANGLE = -0.8727;
+export const FACE_ANGLE = -0.8203;
 /** Design lengths below are in "head units" of this scale. */
-const HEAD_LEN = 0.97;
+const HEAD_LEN = 0.86;
 const FACE_DIR: Vec3 = [Math.cos(FACE_ANGLE), Math.sin(FACE_ANGLE), 0];
-export const POLL: Vec3 = [0.865, 1.935, 0];
+export const POLL: Vec3 = [0.745, 2.050, 0];
 /** A point `along` the face axis, `up` perpendicular to it. */
 export function facePoint(along: number, up: number, z = 0): Vec3 {
   const nx = -Math.sin(FACE_ANGLE);
@@ -250,8 +237,8 @@ export function faceCoords(x: number, y: number): [number, number] {
 }
 
 export function nostrilCentre(side: number): Vec3 {
-  const p = facePoint(0.500, -0.018);
-  return [p[0], p[1], 0.046 * side];
+  const p = facePoint(0.505, -0.016);
+  return [p[0], p[1], 0.038 * side];
 }
 
 /**
@@ -279,8 +266,8 @@ function headPrims(): Prim[] {
   const face: Array<[number, number, number, number, number, number]> = [
     [0.010, 0.006, 0.100, 0.098, 0.076, 0.030], // crown, between the ears
     [0.120, 0.010, 0.110, 0.100, 0.088, 0.030], // forehead
-    [0.225, 0.000, 0.104, 0.090, 0.092, 0.026], // eyes, widest of the skull
-    [0.330, 0.002, 0.098, 0.076, 0.076, 0.022], // below the eye
+    [0.225, 0.000, 0.104, 0.088, 0.086, 0.026], // eyes, widest of the skull
+    [0.330, 0.002, 0.098, 0.074, 0.070, 0.022], // below the eye
     [0.420, 0.002, 0.090, 0.063, 0.058, 0.020], // nasal bone
     [0.500, -0.002, 0.080, 0.056, 0.050, 0.018], // nose bridge
     [0.552, -0.010, 0.070, 0.052, 0.046, 0.016], // muzzle root
@@ -290,99 +277,58 @@ function headPrims(): Prim[] {
   }
 
   for (const s of SIDES) {
-    // ---- jowl (masseter). On a horse this is the WIDEST part of the head and
-    // it hangs BELOW the jawline — that lower lobe is the curve you read in
-    // profile. The old one sat forward and high inside the skull, which left
-    // the head a smooth wedge with no cheek at all.
-    out.push(ellipsoid(fp(0.115, -0.072, 0.072 * s), [0.120, 0.120, 0.058], [0, 0, RZ], 0.030));
-    out.push(ellipsoid(fp(0.070, -0.148, 0.050 * s), [0.078, 0.066, 0.044], [0, 0, RZ + 0.22], 0.034));
-    // ---- cheek groove: the seam between the cheekbone above and the jowl
-    // below. Without this carve the two masses read as one smooth wedge; this
-    // is the line that gives the head a cheek.
-    out.push(subtract(capsule(fp(0.080, -0.018, 0.088 * s), fp(0.250, -0.060, 0.066 * s), 0.011, 0.030), 0.030));
-    // ---- cheekbone (zygomatic arch): the ridge above that groove, running
-    // from under the eye back to the ear, proud enough to catch light along its
-    // top edge from the front three-quarter
-    out.push(capsule(fp(0.085, 0.014, 0.092 * s), fp(0.255, -0.010, 0.078 * s), 0.019, 0.022));
+    // ---- jowl: the round flat masseter that makes the head as wide as it is
+    // deep at the cheek, and whose lower edge is the jawline seen in profile
+    out.push(ellipsoid(fp(0.145, -0.050, 0.074 * s), [0.115, 0.128, 0.050], [0, 0, RZ], 0.026));
+    // ---- cheekbone (zygomatic arch): the ridge from under the eye back to
+    // the ear, and the reason the cheek has a lit upper edge
+    out.push(capsule(fp(0.105, 0.002, 0.082 * s), fp(0.255, -0.026, 0.070 * s), 0.016, 0.020));
     // ---- brow: the bony arch over the eye, forward of the socket
     out.push(capsule(fp(0.130, 0.052, 0.048 * s), fp(0.205, 0.046, 0.076 * s), 0.020, 0.020));
     // ---- eye socket: a shallow recess so the eyeball sits IN the skull
     const eye = eyeCentre(s);
     out.push(subtract(ellipsoid([eye[0], eye[1] + 0.002, eye[2] * 0.97], [0.038, 0.042, 0.038], [0, 0, RZ], 0.02), 0.016));
-    // ---- mandible: the heavy jaw line, widest at the throat and tapering to
-    // the chin; it is what the jowl sits on
-    out.push(cone(fp(0.095, -0.140, 0.056 * s), fp(0.495, -0.050, 0.028 * s), 0.050, 0.023, 0.030));
+    // ---- mandible: the heavy jaw line from the throat angle to the chin
+    out.push(cone(fp(0.075, -0.125, 0.058 * s), fp(0.495, -0.050, 0.030 * s), 0.050, 0.025, 0.026));
     // ---- facial crest: the bony ridge running forward below the eye
-    out.push(cone(fp(0.255, -0.030, 0.058 * s), fp(0.400, -0.014, 0.044 * s), 0.013, 0.008, 0.014));
-    // ---- nostrils ------------------------------------------------------
-    // A horse's nostril is a COMMA: a round opening at the bottom-front
-    // curling back and up toward the nasal bone, set inside a raised ala (the
-    // wing of the nose) that flares outward and down. The old one was a round
-    // hole punched into a box.
-    const nc = nostrilCentre(s);
-    const nAng = 0.42 * s; // splay outward
-    // ala: the raised fold, wrapped around the outside and below the opening
-    out.push(ellipsoid([nc[0] - 0.004, nc[1] - 0.004, nc[2] + 0.006 * s],
-      [0.034, 0.044, 0.026], [0, nAng, RZ], 0.016));
-    // the round part of the comma, opening forward
-    out.push(subtract(ellipsoid([nc[0] + 0.008, nc[1] - 0.008, nc[2] + 0.001 * s],
-      [0.022, 0.026, 0.021], [0, nAng, RZ], 0.010), 0.012));
-    // the tail of the comma, curling up and back along the nasal bone
-    out.push(subtract(capsule(
-      [nc[0] + 0.002, nc[1] - 0.002, nc[2] * 0.92],
-      fp(0.462, 0.030, (Math.abs(nc[2]) - 0.010) * s), 0.0085, 0.010), 0.012));
-    // and a deeper pocket behind the opening, so the nostril has depth instead
-    // of being a dent in the skin
-    out.push(subtract(ellipsoid([nc[0] - 0.014, nc[1] - 0.006, nc[2] + 0.002 * s],
-      [0.015, 0.016, 0.013], [0, nAng, RZ], 0.014), 0.014));
-    // ---- mouth line: a carved seam from the corner forward to the lips ----
-    out.push(subtract(capsule(fp(0.470, -0.030, 0.040 * s), fp(0.552, -0.020, 0.026 * s), 0.0045, 0.012), 0.014));
+    out.push(cone(fp(0.255, -0.030, 0.060 * s), fp(0.400, -0.014, 0.046 * s), 0.013, 0.008, 0.014));
+    // ---- nostrils: the round base of a comma, inside a raised ala, opening
+    // forward and out, with the slit curling up toward the nasal bone
+    const n = nostrilCentre(s);
+    out.push(ellipsoid([n[0] - 0.004, n[1] + 0.004, n[2] * 1.02], [0.030, 0.044, 0.024], [0, 0.30 * s, RZ], 0.018));
+    out.push(subtract(ellipsoid([n[0] + 0.006, n[1] - 0.002, n[2] + 0.002 * s], [0.017, 0.021, 0.021], [0, 0.4 * s, RZ], 0.010), 0.014));
+    out.push(subtract(ellipsoid([n[0] - 0.008, n[1] + 0.030, n[2] - 0.002 * s], [0.009, 0.024, 0.013], [0, 0.4 * s, RZ + 0.40], 0.008), 0.012));
+    // ---- mouth line: a carved seam back along the side of the muzzle
+    out.push(subtract(capsule(fp(0.560, -0.018, 0.024 * s), fp(0.455, -0.014, 0.040 * s), 0.005, 0.016), 0.018));
   }
 
   // ---- underside of the jaw: fill between the two mandibles ----
   out.push(cone(fp(0.400, -0.044, 0), fp(0.545, -0.024, 0), 0.048, 0.036, 0.028));
 
-  // ---- muzzle ---------------------------------------------------------
-  // Not a box: the bone narrows behind the lips, so the profile is a soft
-  // hourglass, and the front squares off only at the lips themselves.
-  const muzzle: Array<[number, number, number, number, number, number]> = [
-    [0.450, -0.004, 0.056, 0.053, 0.056, 0.020], // behind the nostrils
-    [0.505, -0.010, 0.050, 0.050, 0.058, 0.018],
-    [0.550, -0.016, 0.040, 0.046, 0.056, 0.015], // the lip block
-  ];
-  for (const [along, up, rx, ry, rz, k] of muzzle) {
-    out.push(ellipsoid(fp(along, up), [rx, ry, rz], [0, 0, RZ], k));
-  }
-  // upper lip: two lobes with a shallow philtrum cleft between them
-  for (const s of SIDES) {
-    out.push(ellipsoid(fp(0.562, -0.006, 0.020 * s), [0.028, 0.024, 0.034], [0, 0, RZ], 0.014));
-  }
-  out.push(subtract(capsule(fp(0.586, -0.006), fp(0.548, -0.012), 0.004, 0.009), 0.012));
-  // lower lip: one rounded pad, set back under the upper lip
-  out.push(ellipsoid(fp(0.556, -0.040), [0.030, 0.022, 0.044], [0, 0, RZ], 0.014));
-  // chin, with the chin groove between it and the lower lip
-  out.push(ellipsoid(fp(0.508, -0.076), [0.030, 0.024, 0.040], [0, 0, RZ], 0.014));
-  out.push(subtract(capsule(fp(0.544, -0.058), fp(0.498, -0.060), 0.006, 0.009), 0.016));
+  // ---- muzzle: a squared box, not a sphere, with lips and a chin ----
+  out.push(box(fp(0.552, -0.004), [0.050, 0.046, 0.046], [0, 0, RZ], 0.018));
+  out.push(ellipsoid(fp(0.566, 0.010), [0.036, 0.030, 0.042], [0, 0, RZ], 0.016)); // upper lip
+  out.push(ellipsoid(fp(0.574, -0.038), [0.032, 0.026, 0.036], [0, 0, RZ], 0.015)); // lower lip
+  out.push(ellipsoid(fp(0.532, -0.074), [0.030, 0.026, 0.030], [0, 0, RZ], 0.014)); // chin
 
   // ---- throatlatch: the hollow where the jaw separates from the neck ----
-  out.push(subtract(ellipsoid(fp(0.030, -0.190), [0.055, 0.085, 0.100], [0, 0, 0.3], 0.04), 0.042));
+  out.push(subtract(ellipsoid([0.790, 1.880, 0], [0.075, 0.10, 0.112], [0, 0, 0.3], 0.04), 0.045));
 
-  // ---- ears: tapered cupped leaves standing on the crown, tilted out and
-  // back. Built as three stacked sections along one axis: the old ear put its
-  // tip on an offset and carved a hole through the leaf, so at close range it
-  // read as three lumps and a hole.
+  // ---- ears: broad cupped leaves on top of the poll, sloping out and back,
+  // tips curling in. 12 cm tall on a 62 cm head, as in the reference ----
   for (const s of SIDES) {
-    const base: Vec3 = [POLL[0] - 0.004, POLL[1] + 0.070, 0.058 * s];
-    const euler: [number, number, number] = [0.10 * s, -0.34 * s, 0.12 * s];
-    const step: Vec3 = [0.004, 0.052, 0.004 * s];
-    const at = (n: number): Vec3 => [base[0] + step[0] * n, base[1] + step[1] * n, base[2] + step[2] * n];
-    // lower third, middle third, tip: each narrower than the last
-    out.push(ellipsoid(at(0), [0.026, 0.046, 0.050], euler, 0.022));
-    out.push(ellipsoid(at(1), [0.023, 0.044, 0.044], euler, 0.018));
-    out.push(ellipsoid(at(2), [0.017, 0.038, 0.030], euler, 0.014));
-    out.push(ellipsoid(at(2.6), [0.011, 0.026, 0.018], euler, 0.011));
-    // scoop the forward face into a shallow cup, well inside the leaf's width
-    out.push(subtract(ellipsoid([at(1)[0] + 0.009, at(1)[1], at(1)[2] - 0.002 * s], [0.008, 0.054, 0.015], euler, 0.012), 0.014));
+    const ec: Vec3 = [POLL[0] + 0.002, POLL[1] + 0.092, 0.064 * s];
+    const earEuler: [number, number, number] = [0.16 * s, -0.42 * s, 0.20 * s];
+    const upper: Vec3 = [ec[0] - 0.018, ec[1] + 0.078, 0.052 * s];
+    // the leaf: thin front-to-back (rx), tall (ry), wide (rz)
+    out.push(ellipsoid(ec, [0.028, 0.078, 0.058], earEuler, 0.020));
+    out.push(ellipsoid(upper, [0.024, 0.062, 0.050], [0.16 * s, -0.42 * s, 0.20 * s], 0.016));
+    // scoop the front face into a shallow cup opening forward. It has to stay
+    // shallow: a carve this size taking 80% of the leaf's width left a
+    // paper-thin shell, and the ears read as antennae.
+    out.push(subtract(ellipsoid([ec[0] + 0.011, ec[1] + 0.006, ec[2] - 0.002 * s], [0.006, 0.048, 0.017], earEuler, 0.010), 0.012));
+    // the tip curls inward, toward the other ear
+    out.push(ellipsoid([ec[0] - 0.040, ec[1] + 0.156, 0.034 * s], [0.013, 0.030, 0.022], [0.22 * s, -0.18 * s, 0.16], 0.012));
   }
 
   return out;
@@ -392,106 +338,70 @@ function headPrims(): Prim[] {
  * Limbs
  * ------------------------------------------------------------------ */
 
-/**
- * A limb as one chain of sections.
- *
- * A leg is a single surface in which the knee and the fetlock are local
- * widenings, not joints bolted onto a cone. Building them as separate
- * primitives gave beads at the knee and the fetlock and a seam ring where each
- * one met the shaft.
- */
-function limb(points: Array<[number, number, number]>, z: number, k = 0.028): Prim[] {
-  const out: Prim[] = [];
-  for (let i = 0; i < points.length - 1; i++) {
-    const [ax, ay, ar] = points[i];
-    const [bx, by, br] = points[i + 1];
-    const len = Math.hypot(bx - ax, by - ay);
-    const steps = Math.max(1, Math.round(len / 0.018));
-    for (let j = 0; j < steps; j++) {
-      const t = j / steps;
-      const e = t * t * (3 - 2 * t);
-      const r = ar + (br - ar) * e;
-      out.push(
-        ellipsoid(
-          [ax + (bx - ax) * t, ay + (by - ay) * t, z],
-          // deeper front-to-back than it is wide, as every horse's leg is
-          [r * 1.12, 0.026, r * 0.9],
-          [0, 0, 0],
-          k,
-        ),
-      );
-    }
-  }
-  const [lx, ly, lr] = points[points.length - 1];
-  out.push(ellipsoid([lx, ly, z], [lr * 1.12, 0.026, lr * 0.9], [0, 0, 0], k));
-  return out;
-}
-
 function legPrims(side: number, front: boolean): Prim[] {
   const z = (front ? 0.175 : 0.18) * side;
   const s = (x: number, y: number): Vec3 => [x, y, z];
   if (front) {
     return [
-      // upper arm: the triceps mass between the point of shoulder and the
-      // elbow, tied into the chest, and the elbow's rear swell above the
-      // forearm — what makes the leg read as hung on a shoulder
+      // upper arm: the triceps mass filling the space between the point of
+      // shoulder and the elbow, tied into the chest
       ellipsoid([0.70, 1.19, z * 0.94], [0.140, 0.205, 0.100], [0, 0, -0.20], 0.06),
+      // the elbow's rear swell, just above the forearm: what makes the front
+      // leg read as attached to a shoulder rather than plugged into the chest
       ellipsoid([0.63, 1.02, z * 0.88], [0.075, 0.105, 0.070], [0, 0, 0.25], 0.09),
-      // elbow → forearm → knee → cannon → fetlock → pastern → coronet → hoof
-      ...limb(
-        [
-          [0.700, 1.160, 0.112],
-          [0.726, 1.020, 0.096],
-          [0.746, 0.800, 0.070],
-          [0.754, 0.610, 0.055],
-          [0.757, 0.550, 0.049],
-          [0.762, 0.500, 0.043],
-          [0.766, 0.300, 0.040],
-          [0.769, 0.225, 0.052],
-          [0.772, 0.165, 0.045],
-          [0.778, 0.112, 0.049],
-        ],
-        z,
-      ),
-      // coronet: the band where the coat stops, and the hoof wall flaring from
-      // it to a flat sole. Horn has a hard edge; blending it in at 3 cm melted
-      // the hoof into the pastern.
-      cone(s(0.779, 0.108), s(0.783, 0.078), 0.050, 0.058, 0.014),
-      cone(s(0.783, 0.078), s(0.802, 0.002), 0.058, 0.075, 0.016),
-      // flexor tendon: the cord down the back of the cannon, set off by a groove
-      cone(s(0.736, 0.52), s(0.748, 0.25), 0.021, 0.017, 0.018),
+      // forearm — muscular at the top (behind the radius), tapering to the knee
+      cone(s(0.735, 1.12), s(0.755, 0.60), 0.120, 0.058, 0.025),
+      // carpus (knee): broader than the cannon above and below it, with a
+      // forward-facing knob — the joint you can find by touch on a real horse
+      ellipsoid([0.756, 0.578, z], [0.078, 0.070, 0.062], [0, 0, 0.05], 0.018),
+      // cannon — slim, vertical, flat at the sides, wider from the front
+      cone(s(0.760, 0.548), s(0.768, 0.245), 0.043, 0.038, 0.012),
+      // flexor tendon: the cord running down the back of the cannon, set off
+      // from the bone by a groove so the lower leg reads as sinew, not a tube
+      cone(s(0.736, 0.53), s(0.746, 0.25), 0.019, 0.016, 0.012),
+      // fetlock: broader than the cannon, knuckling over the pastern
+      ellipsoid([0.770, 0.228, z], [0.062, 0.050, 0.055], [0, 0, 0], 0.014),
+      // pastern: short, sloping forward
+      cone(s(0.772, 0.202), s(0.778, 0.105), 0.045, 0.052, 0.012),
+      // coronet: the crisp band where hair stops and horn begins
+      cone(s(0.777, 0.105), s(0.780, 0.075), 0.058, 0.062, 0.010),
+      // hoof wall: a wedge, sloped at the toe and square at the heel, longer
+      // than it is wide (front hooves are rounder, hind hooves narrower)
+      cone(s(0.780, 0.075), s(0.800, 0.004), 0.060, 0.068, 0.012),
+      ellipsoid([0.800, 0.030, z], [0.088, 0.046, 0.064], [0, 0, 0], 0.012),
     ];
   }
   return [
-    // flank: bridges the barrel's narrowing rib cage into the thigh
+    // flank: bridges the barrel's narrowing rib cage into the thigh, so the
+    // side of the body has no gap where the two masses meet
     ellipsoid([-0.38, 1.10, z * 0.90], [0.15, 0.17, 0.080], [0, 0, 0.15], 0.045),
-    // thigh: the big muscle mass, blending into the croup above at 8.5 cm
-    ellipsoid([-0.640, 1.190, 0.135 * side], [0.190, 0.225, 0.098], [0, 0, -0.15], 0.085),
-    // hamstring: from under the point of buttock down the back of the thigh
+    // ---- the hindquarter, built as distinct muscles instead of one ball ----
+    // thigh: the big muscle mass that fills the hip and carries the croup down
+    // to the stifle. It bulges OUT (in z) below the hip, not upward — the croup
+    // plane above it comes from the body loft.
+    ellipsoid([-0.66, 1.17, z * 0.82], [0.205, 0.235, 0.115], [0, 0, -0.15], 0.05),
+    // hamstring: runs from under the point of buttock down the back of the
+    // thigh to the gaskin, flattening the rear outline seen from the side
     cone(s(-0.905, 1.05), s(-0.815, 0.70), 0.085, 0.062, 0.05),
-    // stifle: forward and low near the belly line
+    // stifle: forward and low near the belly line, a visible bump
     ellipsoid([-0.57, 0.995, z * 0.95], [0.082, 0.105, 0.072], [0, 0, 0.1], 0.03),
-    // gaskin → hock → cannon → fetlock → pastern → coronet → hoof
-    ...limb(
-      [
-        [-0.660, 1.020, 0.108],
-        [-0.700, 0.850, 0.086],
-        [-0.726, 0.680, 0.062],
-        [-0.736, 0.585, 0.055],
-        [-0.734, 0.520, 0.045],
-        [-0.731, 0.300, 0.038],
-        [-0.727, 0.225, 0.050],
-        [-0.722, 0.165, 0.043],
-        [-0.719, 0.112, 0.047],
-      ],
-      z,
-    ),
-    cone(s(-0.718, 0.108), s(-0.714, 0.078), 0.048, 0.055, 0.014),
-    cone(s(-0.714, 0.078), s(-0.702, 0.002), 0.055, 0.068, 0.016),
-    // point of hock: the calcaneal tuber projecting up and back
-    cone(s(-0.742, 0.575), s(-0.800, 0.630), 0.026, 0.018, 0.014),
+    // gaskin (tibia) — the muscular second thigh, bulging in and out, tapering
+    // to the hock
+    cone(s(-0.68, 1.00), s(-0.735, 0.61), 0.108, 0.050, 0.03),
+    ellipsoid([-0.715, 0.85, z], [0.072, 0.130, 0.078], [0, 0, 0.12], 0.03), // gaskin belly
+    // ---- hock: an angular joint, flat-sided, with a point sticking back ----
+    ellipsoid([-0.735, 0.568, z], [0.070, 0.062, 0.052], [0, 0, 0.1], 0.016),
+    // point of hock (calcaneal tuber) projecting up and back
+    cone(s(-0.742, 0.575), s(-0.800, 0.630), 0.028, 0.020, 0.010),
+    // cannon — short, slim, vertical, with a clean narrowing out of the hock
+    cone(s(-0.733, 0.532), s(-0.728, 0.24), 0.040, 0.036, 0.012),
     // flexor tendon down the back of the hind cannon
-    cone(s(-0.762, 0.50), s(-0.750, 0.25), 0.019, 0.016, 0.018),
+    cone(s(-0.770, 0.51), s(-0.756, 0.25), 0.017, 0.014, 0.012),
+    ellipsoid([-0.726, 0.224, z], [0.058, 0.048, 0.052], [0, 0, 0], 0.014),
+    cone(s(-0.722, 0.20), s(-0.719, 0.10), 0.046, 0.052, 0.012),
+    cone(s(-0.718, 0.10), s(-0.719, 0.075), 0.053, 0.056, 0.010),
+    cone(s(-0.719, 0.075), s(-0.708, 0.004), 0.056, 0.060, 0.012),
+    ellipsoid([-0.702, 0.028, z], [0.076, 0.042, 0.058], [0, 0, 0], 0.012),
   ];
 }
 
@@ -563,14 +473,14 @@ export function joints(): Joints {
     spine: [-0.05, 1.30, 0],
     chest: [0.36, 1.28, 0],
     neck1: [0.34, 1.47, 0],
-    neck2: [0.58, 1.70, 0],
+    neck2: [0.55, 1.72, 0],
     head: POLL,
     muzzle: facePoint(0.60, 0),
     tail1: [-0.90, 1.47, 0],
     tail2: [-0.98, 1.25, 0],
     tail3: [-1.01, 0.98, 0],
-    earL: [0.880, 2.010, -0.055],
-    earR: [0.880, 2.010, 0.055],
+    earL: [0.760, 2.120, -0.055],
+    earR: [0.760, 2.120, 0.055],
   };
 }
 
