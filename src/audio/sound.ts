@@ -390,6 +390,121 @@ export class StableAudio {
   }
 
   /** A nicker: a low, wobbling vowel-ish tone. */
+  /**
+   * A moo. A big animal's voice: a low glottal tone that swells in, bends
+   * down through the call, and closes with a breathy tail. Two low
+   * formants shape the "m-oo-uh" vowel; everything is synthesised.
+   */
+  moo(intensity = 1) {
+    if (!this.ctx || !this.master || !this.noiseBuffer || !this.enabled) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime + 0.02;
+    const dur = 1.4 + Math.random() * 0.3;
+    this.duckUntil = t + dur + 0.4;
+    this.setWind(this.lastWind);
+
+    const out = ctx.createGain();
+    out.gain.value = 0.9 * Math.min(1.4, Math.max(0.5, intensity));
+    out.connect(this.master);
+
+    // ---- glottal source: harmonic-rich, much lower than the whinny ----
+    const harmonics = 24;
+    const real = new Float32Array(harmonics);
+    const imag = new Float32Array(harmonics);
+    for (let n = 1; n < harmonics; n++) {
+      imag[n] = Math.pow(n, -1.1) * (n % 2 === 0 ? 0.6 : 1);
+    }
+    const wave = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+
+    const f0 = 105 + Math.random() * 18;
+    const oscA = ctx.createOscillator();
+    const oscB = ctx.createOscillator();
+    oscA.setPeriodicWave(wave);
+    oscB.setPeriodicWave(wave);
+    oscB.detune.value = 7;
+    for (const osc of [oscA, oscB]) {
+      // a moo opens on a slight rise, then sags down and flatlines
+      osc.frequency.setValueAtTime(f0 * 0.82, t);
+      osc.frequency.linearRampToValueAtTime(f0, t + 0.14);
+      osc.frequency.linearRampToValueAtTime(f0 * 0.94, t + dur * 0.35);
+      osc.frequency.linearRampToValueAtTime(f0 * 0.74, t + dur * 0.85);
+      osc.frequency.linearRampToValueAtTime(f0 * 0.7, t + dur);
+    }
+
+    // slow, deep vibrato — a big chest, not a flutter
+    const vib = ctx.createOscillator();
+    vib.frequency.setValueAtTime(6.5, t);
+    vib.frequency.linearRampToValueAtTime(4.5, t + dur);
+    const vibDepth = ctx.createGain();
+    vibDepth.gain.setValueAtTime(2.5, t);
+    vibDepth.gain.linearRampToValueAtTime(5, t + dur);
+    vib.connect(vibDepth).connect(oscA.frequency);
+    vibDepth.connect(oscB.frequency);
+
+    const source = ctx.createGain();
+    source.gain.value = 0.5;
+    oscA.connect(source);
+    oscB.connect(source);
+
+    // roughness: breathy noise mixed into the source
+    if (this.noiseBuffer) {
+      const rough = ctx.createBufferSource();
+      rough.buffer = this.noiseBuffer;
+      rough.loop = true;
+      const roughBand = ctx.createBiquadFilter();
+      roughBand.type = "bandpass";
+      roughBand.frequency.value = 260;
+      roughBand.Q.value = 1.4;
+      const roughGain = ctx.createGain();
+      roughGain.gain.value = 0.10;
+      rough.connect(roughBand).connect(roughGain).connect(source);
+      rough.start(t);
+      rough.stop(t + dur + 0.05);
+    }
+
+    // ---- formants: the low "oo" of a moo, opening to "uh" ----
+    const formants: Array<[number, number, number, number]> = [
+      [520, 380, 5.0, 1.0],
+      [940, 760, 6.5, 0.5],
+      [1900, 1400, 8.0, 0.15],
+    ];
+    for (const [fStart, fStop, q, gain] of formants) {
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(fStart, t);
+      bp.frequency.linearRampToValueAtTime(fStop, t + dur);
+      bp.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.value = gain;
+      source.connect(bp).connect(g).connect(out);
+    }
+    // a little dry source so the call has chest
+    const dry = ctx.createGain();
+    dry.gain.value = 0.14;
+    source.connect(dry).connect(out);
+
+    // ---- amplitude: slow swell in, long sustain, soft close ----
+    const amp = ctx.createGain();
+    amp.gain.setValueAtTime(0.0001, t);
+    amp.gain.exponentialRampToValueAtTime(0.8, t + 0.16);
+    amp.gain.exponentialRampToValueAtTime(0.55, t + dur * 0.5);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    out.connect(amp).connect(this.master);
+
+    // a slow ripple so the volume breathes like a real bellow
+    const drift = ctx.createOscillator();
+    drift.frequency.value = 2.6 + Math.random() * 1.2;
+    const driftDepth = ctx.createGain();
+    driftDepth.gain.value = 0.04;
+    drift.connect(driftDepth).connect(amp.gain);
+    drift.start(t);
+    drift.stop(StableAudio.stopAt(t, dur));
+
+    const stop = t + dur + 0.02;
+    oscA.start(t); oscB.start(t); vib.start(t);
+    oscA.stop(stop); oscB.stop(stop); vib.stop(stop);
+  }
+
   nicker() {
     if (!this.ctx || !this.master || !this.enabled) return;
     const ctx = this.ctx;

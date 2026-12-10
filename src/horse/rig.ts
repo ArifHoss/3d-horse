@@ -62,7 +62,11 @@ export function boneSpecs(j: Joints): BoneSpec[] {
     { name: "tail3", parent: "tail2", rest: j.tail3, end: [j.tail3[0] - 0.04, j.tail3[1] - 0.32, 0], skin: true, kind: "tail" },
   ];
 
-  const earEnd = (side: number): Vec3 => [j.earL[0] - 0.05, j.earL[1] + 0.14, 0.083 * side];
+  const earEnd = (side: number): Vec3 => {
+    const tip = side < 0 ? j.earTipL : j.earTipR;
+    if (tip) return tip;
+    return [j.earL[0] - 0.05, j.earL[1] + 0.14, 0.083 * side];
+  };
   specs.push(
     { name: "earL", parent: "head", rest: [j.earL[0], j.earL[1], -Math.abs(j.earL[2])], end: earEnd(-1), skin: true, kind: "ear" },
     { name: "earR", parent: "head", rest: [j.earR[0], j.earR[1], Math.abs(j.earR[2])], end: earEnd(1), skin: true, kind: "ear" },
@@ -77,7 +81,7 @@ export function boneSpecs(j: Joints): BoneSpec[] {
     specs.push({
       name: `scapula${side}`,
       parent: "chest",
-      rest: [0.25, 1.53, front.root[2]],
+      rest: j.scapula ? [j.scapula[0], j.scapula[1], front.root[2]] : [0.25, 1.53, front.root[2]],
       end: front.root,
       skin: true,
       kind: "leg",

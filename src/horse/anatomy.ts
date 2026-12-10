@@ -46,6 +46,11 @@ export interface Joints {
   tail3: Vec3;
   earL: Vec3;
   earR: Vec3;
+  /** top of the shoulder blade, where the scapula bone starts (defaults to the horse's) */
+  scapula?: Vec3;
+  /** where each ear points (defaults to the horse's upright ears) */
+  earTipL?: Vec3;
+  earTipR?: Vec3;
 }
 
 const SIDES = [1, -1] as const;

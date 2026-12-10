@@ -4,6 +4,9 @@
 
 import type { GaitName } from "../horse/gaits";
 import { COATS } from "../horse/coat";
+import { COW_COATS } from "../cow/coat";
+
+export type AnimalName = "horse" | "cow";
 
 export interface HudCallbacks {
   onGait: (g: GaitName) => void;
@@ -13,6 +16,7 @@ export interface HudCallbacks {
   onSpin: () => void;
   onCoat: (index: number) => void;
   onHide: (hidden: boolean) => void;
+  onTab: (animal: AnimalName) => void;
 }
 
 export interface Hud {
@@ -22,8 +26,24 @@ export interface Hud {
   setSound: (on: boolean) => void;
   setSpin: (on: boolean) => void;
   setCoat: (i: number) => void;
+  setAnimal: (a: AnimalName) => void;
   element: HTMLElement;
 }
+
+const ANIMALS: Record<AnimalName, { title: string; blurb: string; coats: Array<{ name: string; body: string }> }> = {
+  horse: {
+    title: "Horse",
+    blurb:
+      "A 100% procedural horse. Meshed from signed-distance fields and rigged on the spot — no models, no textures, no keyframes.",
+    coats: COATS,
+  },
+  cow: {
+    title: "Cow",
+    blurb:
+      "A 100% procedural cow — deep barrel, dewlap, horns, udder and all. Same SDF pipeline as the horse, different anatomy.",
+    coats: COW_COATS,
+  },
+};
 
 const GAIT_BUTTONS: Array<{ id: GaitName; label: string }> = [
   { id: "stand", label: "Stand" },
@@ -38,10 +58,14 @@ export function createHud(cb: HudCallbacks): Hud {
   const hud = document.createElement("div");
   hud.id = "hud";
   hud.innerHTML = `
+    <div class="tabs" role="tablist">
+      <button type="button" data-animal="horse" class="active">Horse</button>
+      <button type="button" data-animal="cow">Cow</button>
+    </div>
     <div class="top">
       <div class="card">
-        <h1>Horse</h1>
-        <p>A 100% procedural horse. Meshed from signed-distance fields and
+        <h1 id="animal-title">Horse</h1>
+        <p id="animal-blurb">A 100% procedural horse. Meshed from signed-distance fields and
            rigged on the spot — no models, no textures, no keyframes.</p>
         <div class="keys">
           <kbd>1–5</kbd><span>stand · walk · trot · canter · gallop</span>
@@ -68,6 +92,12 @@ export function createHud(cb: HudCallbacks): Hud {
     </div>
   `;
 
+  // ---- animal tabs -----------------------------------------------------
+  const tabs = hud.querySelector<HTMLDivElement>(".tabs")!;
+  for (const b of tabs.querySelectorAll<HTMLButtonElement>("button")) {
+    b.addEventListener("click", () => cb.onTab(b.dataset.animal as AnimalName));
+  }
+
   const gaitbar = hud.querySelector<HTMLDivElement>("#gaitbar")!;
   for (const g of GAIT_BUTTONS) {
     if (g.id === "rear") {
@@ -87,20 +117,26 @@ export function createHud(cb: HudCallbacks): Hud {
   }
 
   const swatches = hud.querySelector<HTMLDivElement>("#swatches")!;
-  COATS.forEach((c, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "swatch" + (i === 0 ? " active" : "");
-    b.title = c.name;
-    b.style.background = c.body;
-    b.addEventListener("click", () => cb.onCoat(i));
-    swatches.appendChild(b);
-  });
+  const buildSwatches = (animal: AnimalName) => {
+    swatches.innerHTML = "";
+    ANIMALS[animal].coats.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch" + (i === 0 ? " active" : "");
+      b.title = c.name;
+      b.style.background = c.body;
+      b.addEventListener("click", () => cb.onCoat(i));
+      swatches.appendChild(b);
+    });
+  };
+  buildSwatches("horse");
 
   const speedText = hud.querySelector<HTMLSpanElement>("#speed-text")!;
   const xrayBtn = hud.querySelector<HTMLButtonElement>("#xray")!;
   const soundBtn = hud.querySelector<HTMLButtonElement>("#sound")!;
   const spinBtn = hud.querySelector<HTMLButtonElement>("#spin")!;
+  const title = hud.querySelector<HTMLElement>("#animal-title")!;
+  const blurb = hud.querySelector<HTMLElement>("#animal-blurb")!;
 
   xrayBtn.addEventListener("click", () => cb.onXray());
   soundBtn.addEventListener("click", () => cb.onSound());
@@ -128,22 +164,31 @@ export function createHud(cb: HudCallbacks): Hud {
     setCoat: (i) => {
       swatches.querySelectorAll(".swatch").forEach((el, k) => el.classList.toggle("active", k === i));
     },
+    setAnimal: (a) => {
+      title.textContent = ANIMALS[a].title;
+      blurb.textContent = ANIMALS[a].blurb;
+      for (const b of tabs.querySelectorAll<HTMLButtonElement>("button")) {
+        b.classList.toggle("active", b.dataset.animal === a);
+      }
+      buildSwatches(a);
+    },
   };
 }
 
-export function createLoading(): {
+export function createLoading(animal: AnimalName = "horse"): {
   set: (fraction: number, label: string) => void;
   done: () => void;
   meta: (text: string) => void;
 } {
   const el = document.createElement("div");
   el.id = "loading";
+  const size = animal === "horse" ? "16hh" : "1.4 m";
   el.innerHTML = `
     <div class="inner">
-      <h2>Building a horse</h2>
+      <h2>Building a ${animal}</h2>
       <p id="load-label">Sampling the signed distance field…</p>
       <div class="bar"><i id="load-bar"></i></div>
-      <div class="meta"><span id="load-meta">surface nets</span><span>16hh</span></div>
+      <div class="meta"><span id="load-meta">surface nets</span><span>${size}</span></div>
     </div>
   `;
   document.body.appendChild(el);
