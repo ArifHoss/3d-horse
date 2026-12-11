@@ -147,6 +147,7 @@ export function createHud(cb: HudCallbacks): Hud {
   const bottom = hud.querySelector<HTMLElement>(".bottom")!;
   const pills = hud.querySelector<HTMLElement>(".pills")!;
   const keys = hud.querySelector<HTMLElement>(".keys")!;
+  const card = hud.querySelector<HTMLElement>(".card")!;
 
   xrayBtn.addEventListener("click", () => cb.onXray());
   soundBtn.addEventListener("click", () => cb.onSound());
@@ -181,11 +182,12 @@ export function createHud(cb: HudCallbacks): Hud {
         b.classList.toggle("active", b.dataset.animal === a);
       }
       buildSwatches(a);
-      // the REA report replaces the animal controls
+      // the REA scene brings its own UI
       const rea = a === "rea";
       bottom.style.display = rea ? "none" : "";
       pills.style.display = rea ? "none" : "";
       keys.style.display = rea ? "none" : "";
+      card.style.display = rea ? "none" : "";
     },
   };
 }

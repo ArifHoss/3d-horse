@@ -569,3 +569,58 @@ body {
   }
 }
 
+
+/* ------------------------------------------------- REA: typescript.dev scene */
+/* The captured site's own styles, scoped under #tsdev-scene. */
+
+#tsdev-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: #b7c9d9;
+  color: #fff;
+  font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#tsdev-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+
+#tsdev-scene canvas { display: block; width: 100vw; height: 100vh; touch-action: none; outline: none; }
+#tsdev-scene .glass { background: rgba(18, 22, 26, .46); backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 8px 30px rgba(0,0,0,.18); }
+#tsdev-scene #ts-info { position: fixed; top: 16px; left: 16px; padding: 12px 14px; border-radius: 14px; max-width: 250px; }
+#tsdev-scene #ts-info h1 { margin: 0 0 4px; font-size: 15px; letter-spacing: .14em; font-weight: 700; }
+#tsdev-scene #ts-info p { margin: 0; opacity: .78; }
+#tsdev-scene #ts-info .keys { margin-top: 8px; opacity: .92; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+#tsdev-scene kbd { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(255,255,255,.14);
+    border-radius: 5px; padding: 1px 5px; white-space: nowrap; align-self: start; justify-self: start; }
+#tsdev-scene #ts-meta { position: fixed; top: 16px; right: 16px; display: flex; gap: 8px; align-items: center; }
+#tsdev-scene #ts-speed { padding: 8px 12px; border-radius: 999px; font-variant-numeric: tabular-nums; min-width: 74px; text-align: center; }
+#tsdev-scene #ts-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px;
+    padding: 6px; border-radius: 999px; align-items: center; max-width: calc(100vw - 24px); }
+#tsdev-scene button { font: inherit; font-weight: 600; color: #fff; background: transparent; border: 0; border-radius: 999px;
+    padding: 9px 14px; cursor: pointer; transition: background .15s, color .15s; white-space: nowrap; }
+#tsdev-scene button:hover { background: rgba(255,255,255,.14); }
+#tsdev-scene button.on { background: #fff; color: #14181c; }
+#tsdev-scene button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#tsdev-scene .sep { width: 1px; height: 22px; background: rgba(255,255,255,.2); margin: 0 2px; }
+#tsdev-scene .pill { border-radius: 999px; padding: 8px 12px; }
+#tsdev-scene #ts-loader { position: fixed; inset: 0; display: grid; place-items: center; background: #b7c9d9; color: #1c2630;
+    font-size: 15px; letter-spacing: .08em; transition: opacity .6s; z-index: 5; text-align: center; }
+#tsdev-scene #ts-loader.done { opacity: 0; pointer-events: none; }
+#tsdev-scene #ts-loader small { display: block; opacity: .6; margin-top: 6px; letter-spacing: .02em; }
+@media (max-width: 720px) { #tsdev-scene #ts-info .keys, #ts-info p { display: none; }#tsdev-scene #ts-info { padding: 9px 12px; }#tsdev-scene button { padding: 9px 10px; } }
+
+/* keep the app HUD above the REA scene */
+#hud {
+  z-index: 2;
+}

@@ -16,6 +16,7 @@ import { COATS } from "./horse/coat";
 import { COW_COATS } from "./cow/coat";
 import { createHud, createLoading, type AnimalName } from "./ui/hud";
 import { createReaPanel } from "./rea/report";
+import { createTsDevHorse } from "./rea/tsdev-horse.js";
 import { createSky, DAY } from "./world/sky";
 import { createGrass, createGround } from "./world/grass";
 import { StableAudio } from "./audio/sound";
@@ -206,9 +207,17 @@ const hud = createHud({
   onTab: (a) => void switchTo(a),
 });
 
-// the REA report panel: shown when the REA tab is active
+// the REA tab: the reconstructed typescript.dev horse + the written report
 const reaPanel = createReaPanel();
 document.body.appendChild(reaPanel);
+const tsdev = createTsDevHorse();
+// a "Report" pill in the reconstruction's own toolbar opens the write-up
+const reaReportBtn = document.createElement("button");
+reaReportBtn.className = "glass pill";
+reaReportBtn.textContent = "Report";
+reaReportBtn.title = "The REA investigation notes behind this reconstruction";
+reaReportBtn.addEventListener("click", () => reaPanel.classList.toggle("open"));
+tsdev.element.querySelector<HTMLDivElement>("#ts-meta")!.appendChild(reaReportBtn);
 
 function setGait(g: GaitName) {
   if (g === "rear") {
@@ -294,7 +303,10 @@ async function switchTo(name: AnimalName) {
   const rea = name === "rea";
   if (horse) horse.group.visible = !rea && name === "horse";
   if (cow) cow.group.visible = !rea && name === "cow";
-  reaPanel.classList.toggle("open", rea);
+  // the REA tab swaps in the reconstructed typescript.dev scene
+  tsdev.setActive(rea);
+  reaReportBtn.style.display = rea ? "" : "none";
+  if (!rea) reaPanel.classList.remove("open");
   hud.setAnimal(name);
   if (rea) {
     applyXray();
@@ -450,7 +462,7 @@ function boot() {
   } else if (urlAnimal === "rea") {
     current = "rea";
     horse.group.visible = false;
-    reaPanel.classList.add("open");
+    tsdev.setActive(true);
     hud.setAnimal("rea");
   }
 
@@ -544,7 +556,8 @@ function frame() {
 
   // keep the shadow frustum centred on the animal
   sun.position.copy(DAY.sunDir).multiplyScalar(9).add(new THREE.Vector3(0, 0, 0));
-  renderer.render(scene, camera);
+  // the REA tab owns the screen with its own renderer
+  if (current !== "rea") renderer.render(scene, camera);
 }
 
 addEventListener("resize", () => {
