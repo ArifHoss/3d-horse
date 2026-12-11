@@ -25,8 +25,8 @@ export interface Coat {
 export const COATS: Coat[] = [
   {
     id: "bay", name: "Bay",
-    body: "#87522c", points: "#161010", mane: "#100c0a", muzzle: "#1d1411", hoof: "#1a1514",
-    socks: [1, 0, 0, 0.55], blaze: 1, star: 0.9,
+    body: "#8d5a30", points: "#141010", mane: "#0d0b0a", muzzle: "#6f6157", hoof: "#1a1514",
+    socks: [0, 0, 0, 0], blaze: 1, star: 0.9,
   },
   {
     id: "chestnut", name: "Chestnut",
@@ -114,7 +114,7 @@ export function coatColors(mesh: MeshData, coat: Coat): Float32Array {
       pointMix = Math.max(pointMix, byHeight * byDistance);
     }
     // muzzle
-    const muzzleMix = smoothstep(1.16, 1.26, x) * smoothstep(1.72, 1.58, y);
+    const muzzleMix = smoothstep(1.20, 1.28, x) * smoothstep(1.68, 1.55, y);
     // ears
     const earMix = smoothstep(2.06, 2.14, y) * 0.85;
     pointMix = Math.max(pointMix, earMix);

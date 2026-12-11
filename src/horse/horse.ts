@@ -150,11 +150,11 @@ export class Horse {
       clearcoatRoughness: 0.02,
     });
     const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const eyeR = 0.038;
+    const eyeR = 0.045;
     for (const side of [1, -1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeR, 28, 20), eyeMat);
       eye.scale.set(1, 1.18, 0.78);
-      eye.position.set(1.097 - headRest[0], 1.843 - headRest[1], 0.085 * side);
+      eye.position.set(1.097 - headRest[0], 1.843 - headRest[1], 0.093 * side);
       headBone.add(eye);
 
       const pupil = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.52, 18, 14), pupilMat);

@@ -141,10 +141,24 @@ const BODY_LOFT: AxisSection[] = [
 function trunkPrims(): Prim[] {
   const out: Prim[] = [xloft(BODY_LOFT, 0.12)];
   // withers ridge
-  out.push(capsule([0.14, 1.60, 0], [0.36, 1.625, 0], 0.05, 0.13));
+  out.push(capsule([0.14, 1.60, 0], [0.36, 1.625, 0], 0.055, 0.13));
   // shoulder blades — the sloped mass in front of the barrel
-  out.push(ellipsoid([0.42, 1.30, 0.135], [0.19, 0.235, 0.07], [0, 0, 0.55], 0.15));
-  out.push(ellipsoid([0.42, 1.30, -0.135], [0.19, 0.235, 0.07], [0, 0, 0.55], 0.15));
+  out.push(ellipsoid([0.42, 1.30, 0.135], [0.19, 0.235, 0.075], [0, 0, 0.55], 0.15));
+  out.push(ellipsoid([0.42, 1.30, -0.135], [0.19, 0.235, 0.075], [0, 0, 0.55], 0.15));
+  // the back muscles along the spine behind the withers
+  out.push(capsule([0.14, 1.48, 0], [-0.44, 1.50, 0], 0.075, 0.10));
+  // pectoral mass under the chest, in front of the elbows
+  for (const side of SIDES) {
+    out.push(ellipsoid([0.58, 1.04, 0.075 * side], [0.10, 0.12, 0.08], [0, 0, 0.1], 0.09));
+  }
+  // hindquarter: the two masses that give the croup its width
+  for (const side of SIDES) {
+    out.push(ellipsoid([-0.58, 1.40, 0.115 * side], [0.24, 0.19, 0.115], [0, 0, 0.12], 0.12));
+  }
+  // hamstrings behind the thigh
+  for (const side of SIDES) {
+    out.push(cone([-0.80, 1.28, 0.10 * side], [-0.76, 0.98, 0.145 * side], 0.11, 0.07, 0.09));
+  }
   return out;
 }
 
@@ -154,19 +168,21 @@ function trunkPrims(): Prim[] {
 
 const NECK_ANGLE = 0.66;
 const NECK: Section[] = [
-  sec(0.27, 1.62, 1.19, 0.158, NECK_ANGLE),
-  sec(0.49, 1.755, 1.315, 0.15, NECK_ANGLE),
-  sec(0.67, 1.865, 1.455, 0.138, NECK_ANGLE),
-  sec(0.83, 1.952, 1.63, 0.12, NECK_ANGLE),
-  sec(0.94, 1.99, 1.755, 0.1, NECK_ANGLE),
+  sec(0.25, 1.63, 1.16, 0.185, NECK_ANGLE),
+  sec(0.47, 1.78, 1.30, 0.175, NECK_ANGLE),
+  sec(0.66, 1.90, 1.44, 0.16, NECK_ANGLE),
+  sec(0.83, 1.99, 1.61, 0.135, NECK_ANGLE),
+  sec(0.94, 2.03, 1.745, 0.112, NECK_ANGLE),
 ];
 
 function neckPrims(): Prim[] {
-  const out = loft(NECK, 4, 0.145, 0.10);
+  const out = loft(NECK, 4, 0.16, 0.10);
   // crest: a soft ridge along the top line of the neck
-  out.push(capsule([0.26, 1.615, 0], [0.95, 1.99, 0], 0.06, 0.17));
+  out.push(capsule([0.26, 1.615, 0], [0.95, 1.99, 0], 0.075, 0.17));
   // throat: fill under the neck where it meets the chest
-  out.push(ellipsoid([0.48, 1.38, 0], [0.235, 0.195, 0.15], [0, 0, 0.5], 0.19));
+  out.push(ellipsoid([0.48, 1.36, 0], [0.24, 0.20, 0.155], [0, 0, 0.5], 0.19));
+  // the neck thickens where it leaves the chest (brachiocephalus)
+  out.push(ellipsoid([0.40, 1.46, 0], [0.20, 0.19, 0.16], [0, 0, NECK_ANGLE * 0.4], 0.16));
   return out;
 }
 
@@ -210,14 +226,20 @@ function headPrims(): Prim[] {
   const cheekA = facePoint(0.235, -0.062);
   const cheekB = facePoint(0.10, -0.105);
   out.push(cone([cheekA[0], cheekA[1], 0], [cheekB[0], cheekB[1], 0], 0.026, 0.022, 0.022));
+  // brow ridge above the eye
+  for (const side of SIDES) {
+    const bA = facePoint(0.20, 0.036);
+    const bB = facePoint(0.10, 0.028);
+    out.push(ellipsoid([(bA[0] + bB[0]) / 2, (bA[1] + bB[1]) / 2, 0.076 * side], [0.036, 0.011, 0.018], [0, 0, FACE_ANGLE], 0.04));
+  }
   // lower jaw line
   const jawA = facePoint(0.085, -0.137);
   const jawB = facePoint(0.585, -0.046);
-  out.push(cone([jawA[0], jawA[1], 0], [jawB[0], jawB[1], 0], 0.072, 0.052, 0.08));
+  out.push(cone([jawA[0], jawA[1], 0], [jawB[0], jawB[1], 0], 0.066, 0.044, 0.08));
   // nose end
   // the nose ends in a rounded button, not a ball
-  const nose = facePoint(0.582, 0.004);
-  out.push(ellipsoid([nose[0], nose[1], 0], [0.042, 0.05, 0.05], [0, 0, FACE_ANGLE], 0.045));
+  const nose = facePoint(0.582, 0.008);
+  out.push(ellipsoid([nose[0], nose[1], 0], [0.032, 0.038, 0.042], [0, 0, FACE_ANGLE], 0.04));
 
   // ears
   out.push(cone([0.95, 2.015, 0.052], [0.878, 2.255, 0.082], 0.058, 0.008, 0.03));
@@ -235,12 +257,12 @@ function headPrims(): Prim[] {
   // nostrils: shallow dimples on the surface only — cutting deeper hollows
   // the muzzle out from the inside
   const nostril = facePoint(0.5, 0.008);
-  out.push(subtract(ellipsoid([nostril[0], nostril[1], 0.062], [0.038, 0.05, 0.034], [0, 0.3, 0], 0.018), 0.02));
-  out.push(subtract(ellipsoid([nostril[0], nostril[1], -0.062], [0.038, 0.05, 0.034], [0, -0.3, 0], 0.018), 0.02));
+  out.push(subtract(ellipsoid([nostril[0], nostril[1], 0.062], [0.030, 0.040, 0.026], [0, 0.3, 0], 0.012), 0.012));
+  out.push(subtract(ellipsoid([nostril[0], nostril[1], -0.062], [0.030, 0.040, 0.026], [0, -0.3, 0], 0.012), 0.012));
 
   // mouth line
   const mouth = facePoint(0.6, -0.038);
-  out.push(subtract(capsule([mouth[0], mouth[1], 0.054], [mouth[0], mouth[1], -0.054], 0.013, 0.02), 0.025));
+  out.push(subtract(capsule([mouth[0], mouth[1], 0.052], [mouth[0], mouth[1], -0.052], 0.010, 0.02), 0.018));
   return out;
 }
 
@@ -255,10 +277,18 @@ function legPrims(side: number, front: boolean): Prim[] {
     return [
       // shoulder mass, merged into the chest
       ellipsoid([0.435, 1.25, z], [0.125, 0.195, 0.095], [0, 0, 0.22], 0.16),
+      // triceps: the mass that slides under the skin behind the scapula
+      ellipsoid([0.36, 1.06, z], [0.12, 0.16, 0.072], [0, 0, 0.35], 0.09),
       // forearm
       cone(s(0.45, 1.17), s(0.47, 0.61), 0.155, 0.07, 0.07),
+      // forearm muscle on the upper half
+      ellipsoid([0.472, 0.90, z], [0.06, 0.13, 0.058], [0, 0, 0.05], 0.06),
+      // elbow: the point of the arm
+      ellipsoid([0.435, 0.62, z], [0.055, 0.07, 0.048], [0, 0, 0.2], 0.06),
       // carpus
       sphere(s(0.472, 0.585), 0.074, 0.03),
+      // the tendon ridge down the back of the cannon
+      cone(s(0.455, 0.55), s(0.470, 0.26), 0.021, 0.024, 0.03),
       // cannon
       cone(s(0.475, 0.56), s(0.483, 0.25), 0.06, 0.05, 0.02),
       // fetlock
@@ -274,6 +304,12 @@ function legPrims(side: number, front: boolean): Prim[] {
     ellipsoid([-0.60, 1.26, z], [0.25, 0.235, 0.125], [0, 0, 0.16], 0.24),
     // gaskin (tibia)
     cone(s(-0.63, 1.08), s(-0.795, 0.575), 0.145, 0.058, 0.07),
+    // stifle: the thigh-to-gaskin junction reads as a bulge
+    ellipsoid([-0.56, 1.00, z], [0.07, 0.08, 0.06], [0, 0, 0.1], 0.06),
+    // gaskin muscle on the upper half
+    ellipsoid([-0.68, 0.90, z], [0.07, 0.13, 0.06], [0, 0, -0.08], 0.06),
+    // achilles: the tendon running into the point of hock
+    cone(s(-0.79, 0.94), s(-0.856, 0.60), 0.05, 0.026, 0.04),
     // point of hock
     sphere(s(-0.80, 0.555), 0.062, 0.03),
     // the calcaneus, sticking back from the joint

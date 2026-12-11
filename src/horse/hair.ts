@@ -135,7 +135,7 @@ function crestPoint(sdf: Sdf, t: number): Vec3 {
 export function buildMane(joints: Joints, seed = 1): MeshData {
   const sdf = buildSdf();
   const b: RibbonBuilder = { positions: [], indices: [], count: 0 };
-  const strands = 170;
+  const strands = 320;
 
   for (let i = 0; i < strands; i++) {
     const u = i / (strands - 1);
@@ -146,7 +146,7 @@ export function buildMane(joints: Joints, seed = 1): MeshData {
     const h3 = hash3(i, seed, 3);
 
     const endFade = Math.min(1, Math.sin(Math.min(1, Math.max(0, u)) * Math.PI) * 2.2);
-    const length = (0.18 + h2 * 0.26) * endFade + 0.03;
+    const length = (0.24 + h2 * 0.30) * endFade + 0.03;
     const width = 0.013 + h1 * 0.015;
     const layer = h3 > 0.72 ? 0.02 + h1 * 0.012 : 0.001 + h1 * 0.009;
 
@@ -229,7 +229,7 @@ export function buildTail(joints: Joints, seed = 2): MeshData {
   // the dock: the fleshy base, from the croup back and down
   const dockA: Vec3 = [-0.945, 1.445, 0];
   const dockB: Vec3 = [-1.10, 1.295, 0];
-  const strands = 380;
+  const strands = 560;
 
   for (let i = 0; i < strands; i++) {
     const h1 = hash3(i, seed, 11);
@@ -244,7 +244,7 @@ export function buildTail(joints: Joints, seed = 2): MeshData {
       dockA[1] + (dockB[1] - dockA[1]) * du + (h2 - 0.5) * 0.015,
       0,
     ];
-    const length = 0.58 + h1 * 0.40 - du * 0.12;
+    const length = 0.66 + h1 * 0.44 - du * 0.12;
     // a dense core with long outer strands that fall in a curtain
     const core = i < 60;
     const zoff = core ? (h2 - 0.5) * 0.025 : (h2 - 0.5) * 0.065;
