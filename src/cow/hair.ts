@@ -60,7 +60,7 @@ function toMeshData(b: RibbonBuilder): MeshData {
 export function buildCowTail(joints: Joints, seed = 2): MeshData {
   const b: RibbonBuilder = { positions: [], indices: [], count: 0 };
   const dockA: Vec3 = [joints.tail1[0] + 0.02, joints.tail1[1] + 0.06, 0];
-  const strands = 320;
+  const strands = 460;
 
   for (let i = 0; i < strands; i++) {
     const h1 = hash3(i, seed, 11);
@@ -78,7 +78,7 @@ export function buildCowTail(joints: Joints, seed = 2): MeshData {
     const tassel = i % 3 === 0;
     const zoff = (h2 - 0.5) * (tassel ? 0.055 : 0.028);
     const sway = (h1 - 0.5) * 0.06;
-    const width = tassel ? 0.028 + h1 * 0.02 : 0.014 + h1 * 0.012;
+    const width = tassel ? 0.042 + h1 * 0.026 : 0.020 + h1 * 0.016;
 
     const pts: Vec3[] = [];
     const widths: number[] = [];

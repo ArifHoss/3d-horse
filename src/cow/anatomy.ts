@@ -94,8 +94,8 @@ const BODY_LOFT: AxisSection[] = [
   { x: -0.56, cy: 1.11, cz: 0, a: 0.175, b: 0.29, b2: 0.34, n: 2.7 }, // hip
   { x: -0.72, cy: 1.12, cz: 0, a: 0.17, b: 0.26, b2: 0.28, n: 2.6 }, // rump
   { x: -0.86, cy: 1.13, cz: 0, a: 0.15, b: 0.21, b2: 0.21, n: 2.6 }, // pin bones
-  { x: -0.96, cy: 1.12, cz: 0, a: 0.11, b: 0.15, b2: 0.16, n: 2.6 }, // tail head
-  { x: -1.0, cy: 1.115, cz: 0, a: 0.085, b: 0.115, b2: 0.125, n: 2.6 },
+  { x: -0.96, cy: 1.12, cz: 0, a: 0.115, b: 0.155, b2: 0.165, n: 2.6 }, // tail head
+  { x: -1.0, cy: 1.115, cz: 0, a: 0.08, b: 0.105, b2: 0.115, n: 2.6 },
 ];
 
 function trunkPrims(): Prim[] {
@@ -108,8 +108,8 @@ function trunkPrims(): Prim[] {
   // the hip bones (tuber coxae): the sharp hooks of a dairy cow's rump,
   // protruding up and out of the topline
   for (const side of SIDES) {
-    out.push(ellipsoid([-0.55, 1.44, 0.17 * side], [0.09, 0.036, 0.058], [0.66 * side, 0, 0.5], 0.06));
-    out.push(ellipsoid([-0.61, 1.415, 0.185 * side], [0.07, 0.032, 0.05], [0.66 * side, 0, 0.6], 0.06));
+    out.push(ellipsoid([-0.52, 1.43, 0.15 * side], [0.075, 0.032, 0.05], [0.66 * side, 0, 0.5], 0.08));
+    out.push(ellipsoid([-0.58, 1.41, 0.165 * side], [0.06, 0.028, 0.045], [0.66 * side, 0, 0.6], 0.08));
   }
   // the pin bones, further back and lower
   for (const side of SIDES) {
@@ -125,28 +125,29 @@ function trunkPrims(): Prim[] {
  * ------------------------------------------------------------------ */
 
 // shorter and more horizontal than the horse's
-const NECK_ANGLE = 0.38;
+const NECK_ANGLE = 0.35;
 const NECK: Section[] = [
-  sec(0.12, 1.42, 1.00, 0.215, NECK_ANGLE),
-  sec(0.30, 1.49, 1.11, 0.20, NECK_ANGLE),
-  sec(0.48, 1.555, 1.23, 0.18, NECK_ANGLE),
-  sec(0.62, 1.63, 1.34, 0.165, NECK_ANGLE),
-  sec(0.74, 1.665, 1.42, 0.145, NECK_ANGLE),
+  sec(0.10, 1.42, 0.98, 0.225, NECK_ANGLE),
+  sec(0.28, 1.50, 1.09, 0.21, NECK_ANGLE),
+  sec(0.45, 1.57, 1.21, 0.19, NECK_ANGLE),
+  sec(0.58, 1.63, 1.32, 0.17, NECK_ANGLE),
+  sec(0.68, 1.67, 1.40, 0.15, NECK_ANGLE),
 ];
 
 function neckPrims(): Prim[] {
-  const out = loft(NECK, 4, 0.16, 0.10);
-  // the dewlap: heavy loose folds from the jaw down to the brisket
-  out.push(capsule([0.58, 1.26, 0], [0.26, 0.92, 0], 0.075, 0.10));
-  out.push(capsule([0.52, 1.18, 0], [0.22, 0.89, 0], 0.052, 0.09));
-  out.push(ellipsoid([0.26, 0.925, 0], [0.12, 0.065, 0.115], [0, 0, 0.35], 0.10));
+  const out = loft(NECK, 4, 0.17, 0.10);
+  // the dewlap: heavy loose folds from behind the jaw down to the brisket
+  out.push(capsule([0.50, 1.30, 0], [0.18, 0.90, 0], 0.088, 0.10));
+  out.push(capsule([0.44, 1.20, 0], [0.14, 0.87, 0], 0.062, 0.09));
+  out.push(ellipsoid([0.20, 0.905, 0], [0.13, 0.07, 0.12], [0, 0, 0.35], 0.10));
   return out;
 }
 
-/** The face axis: from the poll, 30° below horizontal. */
-export const FACE_ANGLE = -0.36;
+/** The face axis: from the poll, just 18° below horizontal — a cow's head
+ *  is carried well up, with the deep jaw dropping from a near-level topline. */
+export const FACE_ANGLE = -0.32;
 export const FACE_DIR: Vec3 = [Math.cos(FACE_ANGLE), Math.sin(FACE_ANGLE), 0];
-export const POLL: Vec3 = [0.78, 1.68, 0];
+export const POLL: Vec3 = [0.72, 1.70, 0];
 
 /** A point `along` the face axis, `up` perpendicular to it. */
 function facePoint(along: number, up: number): Vec3 {
@@ -154,63 +155,62 @@ function facePoint(along: number, up: number): Vec3 {
   const ny = Math.cos(FACE_ANGLE);
   return [POLL[0] + FACE_DIR[0] * along + nx * up, POLL[1] + FACE_DIR[1] * along + ny * up, 0];
 }
+
 function headPrims(): Prim[] {
   const out: Prim[] = [];
   // sections along the face axis: along, halfThickness, halfWidth, blend.
-  // A cow's head is long and straight, and broadens towards the muzzle.
+  // Short, DEEP and broad: the head is barely 0.5 long front-to-back but
+  // tall through the jaw and near as wide as it is deep.
   const face: Array<[number, number, number, number]> = [
-    [0.0, 0.105, 0.105, 0.09], // poll
-    [0.16, 0.12, 0.11, 0.10], // forehead
-    [0.32, 0.11, 0.107, 0.11], // mid face
-    [0.48, 0.10, 0.112, 0.10], // nose bridge
-    [0.63, 0.088, 0.115, 0.08], // muzzle
+    [0.0, 0.115, 0.115, 0.09], // poll
+    [0.14, 0.13, 0.125, 0.10], // forehead
+    [0.28, 0.125, 0.12, 0.11], // mid face — deepest at the jaw
+    [0.42, 0.115, 0.125, 0.10], // behind the muzzle
   ];
   for (const [along, ry, rz, k] of face) {
     const c = facePoint(along, 0);
-    out.push(ellipsoid([c[0], c[1], 0], [0.12, ry, rz], [0, 0, FACE_ANGLE], k));
+    out.push(ellipsoid([c[0], c[1], 0], [0.13, ry, rz], [0, 0, FACE_ANGLE], k));
   }
-  // the broad, blunt muzzle end
-  const nose = facePoint(0.655, 0.0);
-  out.push(ellipsoid([nose[0], nose[1], 0], [0.042, 0.056, 0.118], [0, 0, FACE_ANGLE], 0.05));
+  // the boxy, blunt muzzle end: nearly vertical in front, wider than long
+  const nose = facePoint(0.48, 0.0);
+  out.push(ellipsoid([nose[0], nose[1], 0], [0.065, 0.105, 0.135], [0, 0, FACE_ANGLE], 0.05));
   // jowl: the big round mass behind the jaw
-  const jowl = facePoint(0.09, -0.082);
-  out.push(ellipsoid([jowl[0], jowl[1], 0], [0.15, 0.135, 0.12], [0, 0, FACE_ANGLE], 0.10));
-  // cheek
-  const cheek = facePoint(0.25, -0.048);
-  out.push(ellipsoid([cheek[0], cheek[1], 0], [0.125, 0.10, 0.09], [0, 0, FACE_ANGLE], 0.09));
+  const jowl = facePoint(0.08, -0.10);
+  out.push(ellipsoid([jowl[0], jowl[1], 0], [0.16, 0.15, 0.13], [0, 0, FACE_ANGLE], 0.10));
   // the jaw's lower edge, from the throat forward to the chin
-  const jawA = facePoint(0.10, -0.128);
-  const jawB = facePoint(0.62, -0.055);
-  out.push(cone([jawA[0], jawA[1], 0], [jawB[0], jawB[1], 0], 0.062, 0.045, 0.07));
+  const jawA = facePoint(0.10, -0.15);
+  const jawB = facePoint(0.44, -0.08);
+  out.push(cone([jawA[0], jawA[1], 0], [jawB[0], jawB[1], 0], 0.07, 0.05, 0.07));
   // brow ridge above the eyes — cattle brows protrude
-  const browA = facePoint(0.18, 0.082);
-  const browB = facePoint(0.32, 0.066);
-  out.push(capsule([browA[0], browA[1], 0.064], [browB[0], browB[1], 0.064], 0.028, 0.05));
-  out.push(capsule([browA[0], browA[1], -0.064], [browB[0], browB[1], -0.064], 0.028, 0.05));
+  const browA = facePoint(0.16, 0.09);
+  const browB = facePoint(0.28, 0.075);
+  out.push(capsule([browA[0], browA[1], 0.07], [browB[0], browB[1], 0.07], 0.030, 0.05));
+  out.push(capsule([browA[0], browA[1], -0.07], [browB[0], browB[1], -0.07], 0.030, 0.05));
 
-  // horns: short, curving out and up, then tipping forward
+  // horns: low on the poll sides, curving out and up
   for (const side of SIDES) {
-    out.push(cone([0.75, 1.665, 0.105 * side], [0.695, 1.72, 0.19 * side], 0.048, 0.033, 0.03));
-    out.push(cone([0.695, 1.72, 0.19 * side], [0.72, 1.748, 0.265 * side], 0.033, 0.015, 0.03));
+    out.push(cone([0.69, 1.73, 0.12 * side], [0.645, 1.78, 0.21 * side], 0.048, 0.034, 0.03));
+    out.push(cone([0.645, 1.78, 0.21 * side], [0.67, 1.80, 0.285 * side], 0.034, 0.016, 0.03));
   }
 
-  // ears: held sideways, drooping a little
+  // ears: sticking out sideways like handles, drooping slightly
   for (const side of SIDES) {
-    out.push(cone([0.755, 1.65, 0.13 * side], [0.695, 1.59, 0.30 * side], 0.062, 0.018, 0.035));
+    out.push(cone([0.685, 1.70, 0.14 * side], [0.645, 1.63, 0.35 * side], 0.068, 0.018, 0.035));
   }
+
   // eye sockets (eyeballs are separate meshes)
-  const eye = facePoint(0.30, 0.012);
-  out.push(subtract(sphere([eye[0], eye[1], 0.098], 0.030, 0.02), 0.008));
-  out.push(subtract(sphere([eye[0], eye[1], -0.098], 0.030, 0.02), 0.008));
+  const eye = facePoint(0.18, 0.015);
+  out.push(subtract(sphere([eye[0], eye[1], 0.108], 0.030, 0.02), 0.006));
+  out.push(subtract(sphere([eye[0], eye[1], -0.108], 0.030, 0.02), 0.006));
 
-  // nostrils: dimples on the broad muzzle
-  // nostrils: dimples on the broad muzzle
-  const nostril = facePoint(0.61, 0.005);
-  out.push(subtract(ellipsoid([nostril[0], nostril[1], 0.062], [0.034, 0.045, 0.03], [0, 0.3, 0], 0.018), 0.02));
-  out.push(subtract(ellipsoid([nostril[0], nostril[1], -0.062], [0.034, 0.045, 0.03], [0, -0.3, 0], 0.018), 0.02));
-  // mouth line
-  const mouth = facePoint(0.59, -0.056);
-  out.push(subtract(capsule([mouth[0], mouth[1], 0.058], [mouth[0], mouth[1], -0.058], 0.012, 0.02), 0.025));
+  // nostrils on the FRONT of the muzzle, as they are on a real cow
+  const nx = nose[0] + 0.052, ny = nose[1] + 0.03;
+  out.push(subtract(sphere([nx, ny, 0.055], 0.026, 0.012), 0.012));
+  out.push(subtract(sphere([nx, ny, -0.055], 0.026, 0.012), 0.012));
+  // mouth line across the muzzle's lower front
+  out.push(subtract(capsule([nx - 0.01, nose[1] - 0.078, 0.06], [nx - 0.01, nose[1] - 0.078, -0.06], 0.010, 0.02), 0.018));
+  // chin
+  out.push(ellipsoid([nx - 0.02, nose[1] - 0.09, 0], [0.035, 0.03, 0.05], [0, 0, FACE_ANGLE], 0.03));
   return out;
 }
 
@@ -329,22 +329,22 @@ export function cowJoints(): Joints {
     pelvis: [-0.52, 1.10, 0],
     spine: [-0.05, 1.10, 0],
     chest: [0.28, 1.08, 0],
-    neck1: [0.12, 1.26, 0],
-    neck2: [0.42, 1.48, 0],
-    head: [0.78, 1.68, 0],
-    muzzle: facePoint(0.66, -0.03),
+    neck1: [0.10, 1.24, 0],
+    neck2: [0.40, 1.48, 0],
+    head: [0.72, 1.70, 0],
+    muzzle: facePoint(0.48, -0.04),
     tail1: [-1.0, 1.22, 0],
     tail2: [-1.02, 0.95, 0],
     tail3: [-1.03, 0.68, 0],
-    earL: [0.755, 1.65, -0.13],
-    earR: [0.755, 1.65, 0.13],
+    earL: [0.685, 1.70, -0.14],
+    earR: [0.685, 1.70, 0.14],
     scapula: [0.18, 1.32, 0],
-    earTipL: [0.69, 1.58, -0.315],
-    earTipR: [0.69, 1.58, 0.315],
+    earTipL: [0.645, 1.63, -0.35],
+    earTipR: [0.645, 1.63, 0.35],
   };
 }
 
 export const COW_BOUNDS: { min: Vec3; max: Vec3 } = {
   min: [-1.28, -0.05, -0.42],
-  max: [1.58, 1.88, 0.42],
+  max: [1.32, 1.88, 0.42],
 };

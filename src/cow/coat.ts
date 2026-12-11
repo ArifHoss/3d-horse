@@ -105,14 +105,14 @@ export function cowCoatColors(mesh: MeshData, coat: CowCoat): Float32Array {
     const along = fx * Math.cos(FACE_ANGLE) + fy * Math.sin(FACE_ANGLE); // along the face axis
 
     // the nose stays dark / leathery
-    const noseMix = smoothstep(0.50, 0.58, along);
+    const noseMix = smoothstep(0.38, 0.45, along);
     r += (muzzle.r - r) * noseMix;
     g += (muzzle.g - g) * noseMix;
     b += (muzzle.b - b) * noseMix;
 
     // Hereford face: white from the eyes forward (a real Hereford mark)
     if (coat.id === "hereford" && patch) {
-      const faceM = smoothstep(0.16, 0.30, along);
+      const faceM = smoothstep(0.10, 0.22, along);
       r += (patch.r - r) * faceM;
       g += (patch.g - g) * faceM;
       b += (patch.b - b) * faceM;
