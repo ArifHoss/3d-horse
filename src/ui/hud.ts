@@ -6,7 +6,7 @@ import type { GaitName } from "../horse/gaits";
 import { COATS } from "../horse/coat";
 import { COW_COATS } from "../cow/coat";
 
-export type AnimalName = "horse" | "cow";
+export type AnimalName = "horse" | "cow" | "rea";
 
 export interface HudCallbacks {
   onGait: (g: GaitName) => void;
@@ -43,6 +43,12 @@ const ANIMALS: Record<AnimalName, { title: string; blurb: string; coats: Array<{
       "A 100% procedural cow — deep barrel, dewlap, horns, udder and all. Same SDF pipeline as the horse, different anatomy.",
     coats: COW_COATS,
   },
+  rea: {
+    title: "REA",
+    blurb:
+      "A reverse-engineering report of https://www.typescript.dev/ — collected with REA over the Chrome DevTools protocol and read here beside the animals it inspired.",
+    coats: [],
+  },
 };
 
 const GAIT_BUTTONS: Array<{ id: GaitName; label: string }> = [
@@ -61,6 +67,7 @@ export function createHud(cb: HudCallbacks): Hud {
     <div class="tabs" role="tablist">
       <button type="button" data-animal="horse" class="active">Horse</button>
       <button type="button" data-animal="cow">Cow</button>
+      <button type="button" data-animal="rea">REA</button>
     </div>
     <div class="top">
       <div class="card">
@@ -137,6 +144,9 @@ export function createHud(cb: HudCallbacks): Hud {
   const spinBtn = hud.querySelector<HTMLButtonElement>("#spin")!;
   const title = hud.querySelector<HTMLElement>("#animal-title")!;
   const blurb = hud.querySelector<HTMLElement>("#animal-blurb")!;
+  const bottom = hud.querySelector<HTMLElement>(".bottom")!;
+  const pills = hud.querySelector<HTMLElement>(".pills")!;
+  const keys = hud.querySelector<HTMLElement>(".keys")!;
 
   xrayBtn.addEventListener("click", () => cb.onXray());
   soundBtn.addEventListener("click", () => cb.onSound());
@@ -171,6 +181,11 @@ export function createHud(cb: HudCallbacks): Hud {
         b.classList.toggle("active", b.dataset.animal === a);
       }
       buildSwatches(a);
+      // the REA report replaces the animal controls
+      const rea = a === "rea";
+      bottom.style.display = rea ? "none" : "";
+      pills.style.display = rea ? "none" : "";
+      keys.style.display = rea ? "none" : "";
     },
   };
 }

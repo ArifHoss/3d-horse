@@ -15,6 +15,7 @@ import { GAITS, type GaitName } from "./horse/gaits";
 import { COATS } from "./horse/coat";
 import { COW_COATS } from "./cow/coat";
 import { createHud, createLoading, type AnimalName } from "./ui/hud";
+import { createReaPanel } from "./rea/report";
 import { createSky, DAY } from "./world/sky";
 import { createGrass, createGround } from "./world/grass";
 import { StableAudio } from "./audio/sound";
@@ -144,6 +145,7 @@ interface Animal {
 const CAM_TARGET: Record<AnimalName, [number, number, number]> = {
   horse: [-0.05, 1.06, 0],
   cow: [0.0, 0.95, 0],
+  rea: [0.0, 1.05, 0],
 };
 
 const loading = createLoading();
@@ -154,7 +156,7 @@ let cow: Animal | null = null;
 let current: AnimalName = "horse";
 const skeletonViews = new Map<AnimalName, SkeletonView>();
 const bodyMaterials = new Map<AnimalName, THREE.MeshPhysicalMaterial>();
-const coatIndex: Record<AnimalName, number> = { horse: 0, cow: 0 };
+const coatIndex: Record<AnimalName, number> = { horse: 0, cow: 0, rea: 0 };
 let dust: Dust;
 
 const cur = (): Animal | null => (current === "horse" ? horse : cow);
@@ -204,6 +206,10 @@ const hud = createHud({
   onTab: (a) => void switchTo(a),
 });
 
+// the REA report panel: shown when the REA tab is active
+const reaPanel = createReaPanel();
+document.body.appendChild(reaPanel);
+
 function setGait(g: GaitName) {
   if (g === "rear") {
     cur()?.triggerRear();
@@ -220,6 +226,11 @@ function setXray(on: boolean) {
 }
 
 function applyXray() {
+  if (current === "rea") {
+    // no animal on stage: put every skeleton away
+    for (const sk of skeletonViews.values()) sk.setVisible(false);
+    return;
+  }
   const a = cur();
   if (!a) return;
   a.body.material = xrayOn ? ghostMaterial : bodyMaterials.get(current)!;
@@ -280,11 +291,18 @@ async function switchTo(name: AnimalName) {
     l.done();
   }
   current = name;
-  horse!.group.visible = name === "horse";
-  cow!.group.visible = name === "cow";
+  const rea = name === "rea";
+  if (horse) horse.group.visible = !rea && name === "horse";
+  if (cow) cow.group.visible = !rea && name === "cow";
+  reaPanel.classList.toggle("open", rea);
+  hud.setAnimal(name);
+  if (rea) {
+    applyXray();
+    (window as any).__horse.animal = null;
+    return;
+  }
   controls.target.set(...CAM_TARGET[name]);
   controls.update();
-  hud.setAnimal(name);
   hud.setCoat(coatIndex[name]);
   cur()!.setCoat(coatIndex[name]);
   applyXray();
@@ -370,17 +388,20 @@ function buildCow(l: ReturnType<typeof createLoading>): Animal {
 }
 
 addEventListener("keydown", (e) => {
+  const rea = current === "rea";
   const map: Record<string, GaitName> = {
     "1": "stand", "2": "walk", "3": "trot", "4": "canter", "5": "gallop",
   };
-  if (map[e.key]) setGait(map[e.key]);
+  if (map[e.key] && !rea) setGait(map[e.key]);
   if (e.code === "Space") {
     e.preventDefault();
-    cur()?.triggerRear();
-    voice();
+    if (!rea) {
+      cur()?.triggerRear();
+      voice();
+    }
   }
-  if (e.key === "x" || e.key === "X") setXray(!xrayOn);
-  if (e.key === "c" || e.key === "C") {
+  if ((e.key === "x" || e.key === "X") && !rea) setXray(!xrayOn);
+  if ((e.key === "c" || e.key === "C") && !rea) {
     const coats = current === "horse" ? COATS.length : COW_COATS.length;
     setCoat((coatIndex[current] + 1) % coats);
   }
@@ -391,6 +412,7 @@ addEventListener("keydown", (e) => {
 
 // double click the animal calls out
 renderer.domElement.addEventListener("dblclick", () => {
+  if (current === "rea") return;
   cur()?.triggerRear();
   voice();
 });
@@ -402,7 +424,7 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
 });
 renderer.domElement.addEventListener("pointerup", (e) => {
   const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
-  if (moved < 6) voice();
+  if (moved < 6 && current !== "rea") voice();
 });
 
 /* ------------------------------------------------------------------ *
@@ -415,15 +437,21 @@ function boot() {
   loading.done();
 
 
-  // the URL can open straight onto the cow: build it now, before the URL
-  // params below are applied, so they land on the right animal
-  if (params.get("animal") === "cow") {
+  // the URL can open straight onto the cow or the REA report: build/activate
+  // before the URL params below are applied, so they land on the right view
+  const urlAnimal = params.get("animal");
+  if (urlAnimal === "cow") {
     cow = buildCow(loading);
     cow.setLookWeight(0.5);
     current = "cow";
     horse.group.visible = false;
     controls.target.set(...CAM_TARGET.cow);
     hud.setAnimal("cow");
+  } else if (urlAnimal === "rea") {
+    current = "rea";
+    horse.group.visible = false;
+    reaPanel.classList.add("open");
+    hud.setAnimal("rea");
   }
 
   // apply anything the URL asked for
@@ -438,10 +466,11 @@ function boot() {
     for (let i = 0; i < 42; i++) cur()!.update(1 / 60);
   }
   if (params.get("spin") === "1") setSpin(true);
-  hud.setGait(cur()!.gaitName);
+  const bootAnimal = cur();
+  if (bootAnimal) hud.setGait(bootAnimal.gaitName);
 
   // dev hook: inspect the live scene from the console
-  (window as any).__horse = { horse, cow, animal: cur(), audio, scene, camera, renderer, controls, grass, switchTo };
+  (window as any).__horse = { horse, cow, animal: cur(), audio, scene, camera, renderer, controls, grass, switchTo, reaPanel };
 
   renderer.setAnimationLoop(frame);
 }
@@ -472,35 +501,36 @@ const paused = params.get("pause") === "1";
 function frame() {
   const dt = paused ? 0 : Math.min(clock.getDelta(), 0.05);
   const a = cur();
-  if (!a) return;
 
-  a.update(dt);
-  a.setLookTarget(camera.position);
+  if (a) {
+    a.update(dt);
+    a.setLookTarget(camera.position);
 
-  // the field runs under the animal at the gait's ground speed
-  grass.update(dt, a.speed);
-  audio.setWind(0.35 + Math.min(1, a.speed / 8) * 0.65);
+    // the field runs under the animal at the gait's ground speed
+    grass.update(dt, a.speed);
+    audio.setWind(0.35 + Math.min(1, a.speed / 8) * 0.65);
 
-  for (const ev of a.drainEvents()) {
-    audio.hoof(ev.strength, ev.leg);
-    if (ev.strength > 0.3) {
-      hoofWorld.set(ev.x, 0.02, ev.z).applyMatrix4(a.group.matrixWorld);
-      dust.spawn(hoofWorld, ev.strength, a.speed);
+    for (const ev of a.drainEvents()) {
+      audio.hoof(ev.strength, ev.leg);
+      if (ev.strength > 0.3) {
+        hoofWorld.set(ev.x, 0.02, ev.z).applyMatrix4(a.group.matrixWorld);
+        dust.spawn(hoofWorld, ev.strength, a.speed);
+      }
     }
-  }
-  dust.update(dt, a.speed);
+    dust.update(dt, a.speed);
 
-  const kmh = a.speed * 3.6;
-  if (Math.abs(kmh - speedShown) > 0.4) {
-    hud.setSpeed(kmh);
-    speedShown = kmh;
-  }
+    const kmh = a.speed * 3.6;
+    if (Math.abs(kmh - speedShown) > 0.4) {
+      hud.setSpeed(kmh);
+      speedShown = kmh;
+    }
 
-  // the fur shader perturbs normals in object space; give it the basis
-  const fur = a.furUniforms;
-  if (fur) {
-    const e = camera.matrixWorldInverse.elements;
-    fur.uViewRot.value.set(e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]);
+    // the fur shader perturbs normals in object space; give it the basis
+    const fur = a.furUniforms;
+    if (fur) {
+      const e = camera.matrixWorldInverse.elements;
+      fur.uViewRot.value.set(e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]);
+    }
   }
 
   for (const sk of skeletonViews.values()) sk.update();
