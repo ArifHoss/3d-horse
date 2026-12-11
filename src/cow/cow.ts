@@ -144,13 +144,13 @@ export class Cow {
     });
     const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     // the eyeball sits in the socket carved into the head
-    const eyeR = 0.040;
+    const eyeR = 0.044;
     const ex = POLL[0] + Math.cos(FACE_ANGLE) * 0.30 - Math.sin(FACE_ANGLE) * 0.012 - this.joints.head[0];
     const ey = POLL[1] + Math.sin(FACE_ANGLE) * 0.30 + Math.cos(FACE_ANGLE) * 0.012 - this.joints.head[1];
     for (const side of [1, -1]) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(eyeR, 28, 20), eyeMat);
       eye.scale.set(1, 1, 0.9);
-      eye.position.set(ex, ey, 0.086 * side);
+      eye.position.set(ex, ey, 0.098 * side);
       headBone.add(eye);
 
       // cattle pupils are a horizontal slot
